@@ -49,7 +49,7 @@ Our aim is to build an insightful, fast, and accessible ML platform that:
 CrimeMosaic is a **4-person collaborative project** where each teammate owns a dedicated role while iterating together under **Recursive Agile**:
 
 * **Ankita** – Architecture, ML model training/export (`dbscan.onnx`, `k_mean.onnx`), and FastAPI inference integration.
-* **Kunnal** – Backend API routes, data preprocessing/validation, and `error_log.json` / `utilis.json` integration.
+* **Kunal** – Backend API routes, data preprocessing/validation, and `error_log.json` / `utilis.json` integration.
 * **Sreemoyee** – Frontend experience across `index.html`, `workspace.html`, and visual presentation of clusters, shifts, and risk trends.
 * **Krishnendu** – Security middleware, rate limiting/anti-spoofing, testing, and Vercel deployment configuration.
 
