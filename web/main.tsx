@@ -1,3 +1,4 @@
+import { cityPeriod } from "./data";
 import { useAreas, polygon } from "./places";
 import profiles from "./profiles.json";
 import { useState, useRef, useEffect, useMemo } from "react";
@@ -86,6 +87,7 @@ function App() {
     [selected, select] = useState<Cell | null>(null),
     [reset, bump] = useState(0),
     [dark, setDark] = useState(localStorage.getItem("cm-theme") === "dark");
+  const [areaFilter, filterAreas] = useState("");
   const [play, setPlay] = useState(false),
     [prior, setPrior] = useState(""),
     [min, setMin] = useState(4),
@@ -146,6 +148,13 @@ function App() {
     [mode, prev, floor],
   );
   const geo = useAreas(src?.city ?? null, points);
+  const annual = month.length === 4;
+  const hint = (p: Cell) =>
+    data?.hints?.[
+      [month, Math.floor(p.lat / data.dy), Math.floor(p.lng / data.dx)].join(
+        ":",
+      )
+    ] || "";
   const profile = src?.city ? profiles[src.city] : null;
   const selectedName = selected ? geo.place(selected) : "";
   const selectedArea = geo.ranked.find((a) => a.name === selectedName);
@@ -205,6 +214,7 @@ function App() {
     view("atlas");
     invalidate();
     setSrc(s);
+    filterAreas("");
     applyProfile(s.city);
     setModel("dbscan");
     setMonth(
@@ -227,7 +237,7 @@ function App() {
     try {
       const d = await archive(id);
       if (ticket === epoch.current) {
-        setCity(id === "ba" || id === "mtl" ? "chi" : id);
+        setCity(["lon", "sf"].includes(id) ? id : "chi");
         install({
           data: d,
           city: id,
@@ -430,7 +440,7 @@ function App() {
   );
   const current = (
     <select
-      aria-label="Month"
+      aria-label={annual ? "Year" : "Month"}
       value={month}
       onChange={(e) => pickMonth(e.target.value)}
     >
@@ -517,7 +527,7 @@ function App() {
           upload={() => open("Data sources")}
         />
       ) : screen === "india" ? (
-        <India />
+        <India sample={sample} busy={busy} error={err} />
       ) : (
         <main className={collapsed ? "compact" : ""}>
           <aside>
@@ -581,7 +591,9 @@ function App() {
                   )}
                   <div className="metric">
                     <div>
-                      <small>Reported records</small>
+                      <small>
+                        {annual ? "Mapped FIR sample" : "Reported records"}
+                      </small>
                       <strong>{fmt(n)}</strong>
                     </div>
                     {hasPrior && old > 0 && (
@@ -591,6 +603,14 @@ function App() {
                       </div>
                     )}
                   </div>
+                  {annual && (
+                    <div className="coverageNote">
+                      Partial Karnataka records ·{" "}
+                      {Math.round(data!.dy * 111195)} m cells. Repeated
+                      coordinates filtered. Changes may reflect reporting
+                      coverage.
+                    </div>
+                  )}
                   <p className="sub">
                     {points.length} mapped{" "}
                     {points.length === 1 ? "cell" : "cells"} ·{" "}
@@ -634,36 +654,55 @@ function App() {
                             <h2>
                               {src.city === "lon"
                                 ? "Boroughs · partial coverage"
-                                : "Neighbourhoods"}{" "}
+                                : src.city === "blr"
+                                  ? "BBMP wards"
+                                  : "Neighbourhoods"}{" "}
                               · {geo.ranked.length}
                             </h2>
                             <p>
                               By mapped reports. Select an area to inspect its
                               busiest cell.
                             </p>
+                            <input
+                              className="areaFilter"
+                              aria-label="Filter neighbourhoods"
+                              placeholder={
+                                src.city === "blr"
+                                  ? "Ward name or number"
+                                  : "Search by area name"
+                              }
+                              value={areaFilter}
+                              onChange={(e) => filterAreas(e.target.value)}
+                            />
                             <div className="areaRanks">
-                              {geo.ranked.map(({ name, cells, count }) => (
-                                <button
-                                  key={name}
-                                  className="cell"
-                                  aria-pressed={name === selectedName}
-                                  onClick={() => {
-                                    select({ ...cells[0] });
-                                    if (innerWidth < 760) setCollapsed(true);
-                                  }}
-                                >
-                                  <span>{name}</span>
-                                  <b>{fmt(count)}</b>
-                                  <ChevronRight />
-                                  <em
-                                    style={{
-                                      width:
-                                        (count / geo.ranked[0].count) * 100 +
-                                        "%",
+                              {geo.ranked
+                                .filter((a) =>
+                                  a.name
+                                    .toLowerCase()
+                                    .includes(areaFilter.trim().toLowerCase()),
+                                )
+                                .map(({ name, cells, count }) => (
+                                  <button
+                                    key={name}
+                                    className="cell"
+                                    aria-pressed={name === selectedName}
+                                    onClick={() => {
+                                      select({ ...cells[0] });
+                                      if (innerWidth < 760) setCollapsed(true);
                                     }}
-                                  />
-                                </button>
-                              ))}
+                                  >
+                                    <span>{name}</span>
+                                    <b>{fmt(count)}</b>
+                                    <ChevronRight />
+                                    <em
+                                      style={{
+                                        width:
+                                          (count / geo.ranked[0].count) * 100 +
+                                          "%",
+                                      }}
+                                    />
+                                  </button>
+                                ))}
                             </div>
                             <p>
                               {fmt(
@@ -686,7 +725,8 @@ function App() {
                             }}
                           >
                             <i style={{ background: shade(p.count) }} />
-                            {geo.place(p) || fmtPos(p)} <b>{fmt(p.count)}</b>
+                            {geo.place(p) || hint(p) || fmtPos(p)}{" "}
+                            <b>{fmt(p.count)}</b>
                             <ChevronRight />
                           </button>
                         ))}
@@ -736,7 +776,7 @@ function App() {
                                   if (innerWidth < 760) setCollapsed(true);
                                 }}
                               >
-                                {geo.place(p) || fmtPos(p)}
+                                {geo.place(p) || hint(p) || fmtPos(p)}
                                 <b>
                                   {b} → {p.count}
                                 </b>
@@ -744,7 +784,7 @@ function App() {
                             ))}
                           <p>
                             Grey cells have no visible counterpart. Cells below
-                            threshold in the selected month are omitted.
+                            threshold in the selected period are omitted.
                           </p>
                         </>
                       )}
@@ -763,14 +803,15 @@ function App() {
                           </h3>
                           <p>
                             {profile.trials} settings tested over{" "}
-                            {profile.months} earlier month
-                            {profile.months === 1 ? "" : "s"}. June 2024 check
-                            against the original settings.
+                            {profile.months} earlier {annual ? "year" : "month"}
+                            {profile.months === 1 ? "" : "s"}.{" "}
+                            {annual ? "2023" : "June 2024"} check against the
+                            original settings.
                           </p>
                           <table>
                             <thead>
                               <tr>
-                                <th>June</th>
+                                <th>{annual ? "2023" : "June"}</th>
                                 <th>Original</th>
                                 <th>City fit</th>
                               </tr>
@@ -779,7 +820,7 @@ function App() {
                               <tr>
                                 <td>Zones</td>
                                 <td>{profile.baseline.clusters}</td>
-                                <td>{profile.june.clusters}</td>
+                                <td>{profile.evaluation.clusters}</td>
                               </tr>
                               <tr>
                                 <td>Coverage</td>
@@ -788,18 +829,21 @@ function App() {
                                   %
                                 </td>
                                 <td>
-                                  {(profile.june.coverage * 100).toFixed(1)}%
+                                  {(profile.evaluation.coverage * 100).toFixed(
+                                    1,
+                                  )}
+                                  %
                                 </td>
                               </tr>
                               <tr>
                                 <td>Stability</td>
                                 <td>{profile.baseline.stability}</td>
-                                <td>{profile.june.stability}</td>
+                                <td>{profile.evaluation.stability}</td>
                               </tr>
                               <tr>
                                 <td>Silhouette</td>
                                 <td>{profile.baseline.silhouette ?? "—"}</td>
-                                <td>{profile.june.silhouette ?? "—"}</td>
+                                <td>{profile.evaluation.silhouette ?? "—"}</td>
                               </tr>
                             </tbody>
                           </table>
@@ -922,7 +966,7 @@ function App() {
                   )}
                   {!points.length && (
                     <p className="error">
-                      No cells meet these filters. Try a different month or
+                      No cells meet these filters. Try a different period or
                       category.
                     </p>
                   )}
@@ -978,6 +1022,7 @@ function App() {
                   report: zone,
                   reset,
                   geo,
+                  hint,
                   dx: src.data.dx,
                   dy: src.data.dy,
                 }}
@@ -1000,7 +1045,9 @@ function App() {
                   {period(month)} ·{" "}
                   {"cells" in selected ? "Cluster" : "Grid centre"}
                 </small>
-                <strong>{selectedName || c?.name || "Selected cell"}</strong>
+                <strong>
+                  {selectedName || hint(selected) || c?.name || "Selected cell"}
+                </strong>
                 <span>{[c?.name, c?.country].filter(Boolean).join(" · ")}</span>
                 <b>
                   {fmt(selected.count)} reports ·{" "}
@@ -1015,6 +1062,14 @@ function App() {
                       ) +
                       " m grid"}
                 </b>
+                {hint(selected) && !("cells" in selected) && (
+                  <span>
+                    {annual
+                      ? "Most frequent filing unit"
+                      : "Most frequent street label"}{" "}
+                    · {hint(selected)}
+                  </span>
+                )}
                 {selectedArea && !("cells" in selected) && (
                   <span>
                     {fmt(selectedArea.count)} mapped in area ·{" "}
@@ -1065,7 +1120,9 @@ function App() {
                   {play ? <Pause /> : <Play />}
                 </button>
                 <div>
-                  <small>{src.origin} · monthly</small>
+                  <small>
+                    {src.origin} · {annual ? "annual" : "monthly"}
+                  </small>
                   <b>{period(month)}</b>
                 </div>
                 <div className="bars">
@@ -1086,7 +1143,11 @@ function App() {
                         }}
                       />
                       <span>
-                        {months.length <= 12 ? period(m).slice(0, 3) : ""}
+                        {months.length <= 12
+                          ? annual
+                            ? m
+                            : period(m).slice(0, 3)
+                          : ""}
                       </span>
                     </button>
                   ))}
@@ -1125,8 +1186,7 @@ function App() {
                 <div>
                   <b>{cities[id].name}</b>
                   <span>
-                    {id === "chi" ? "Jan – Jun 2024" : "May – Jun 2024"} ·{" "}
-                    {cities[id].country}
+                    {cityPeriod(id)} · {cities[id].country}
                   </span>
                 </div>
                 <ArrowUpRight />
@@ -1306,13 +1366,13 @@ function App() {
             <p>
               Boundaries from the City of Chicago and{" "}
               <a href="https://insideairbnb.com/get-the-data/">Inside Airbnb</a>
-              . DBSCAN defaults are tuned for each archive on earlier months.
-              June 2024 is an exploratory comparison, not a predictive accuracy
-              test.
+              . DBSCAN defaults are tuned for each archive on earlier{" "}
+              {annual ? "year" : "month"}s. The final period is an exploratory
+              comparison, not a predictive accuracy test.
             </p>
             <p>
               Heat smooths visible counts over neighbouring cell centres.
-              Colours are relative to the selected month and category, not
+              Colours are relative to the selected period and category, not
               comparable across maps. For large or dispersed imports, use Grid.
             </p>
             <p>

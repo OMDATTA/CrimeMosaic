@@ -25,7 +25,7 @@ def assess(data, floor, radius, minimum):
     if len(rows) < 2:
         return dict(score=0, clusters=0, silhouette=None, coverage=0, stability=0)
     a = Analysis(current=rows, radius=radius, minimum=minimum)
-    result = analyze(a)["dbscan"]
+    result = analyze(a, ("dbscan",))["dbscan"]
     labels = [p["label"] for p in result["points"]]
     coverage = sum(z["count"] for z in result["zones"]) / sum(data.values())
     sx = 111195 * math.cos(math.radians(mean(p.lat for p in a.current)))
@@ -71,7 +71,11 @@ def fit(city):
         {round(dy * 111195 * k / 100) * 100 for k in [1.08, 1.38, 1.65, 2.05, 2.35]}
     )
     trials = []
-    for floor in [5, 10, 15, 25, 35, 50, 65, 80, 100]:
+    for floor in (
+        [10, 15, 20, 25, 30, 35, 40, 45, 50]
+        if city == "blr"
+        else [5, 10, 15, 25, 35, 50, 65, 80, 100]
+    ):
         for radius in radii:
             for minimum in [3, 4, 5, 6]:
                 args = (floor, radius, minimum)
@@ -86,14 +90,18 @@ def fit(city):
         months=len(train),
         trials=len(trials),
         trainScore=round(score, 4),
-        june=assess(months[-1], *args),
+        evaluation=assess(months[-1], *args),
         baseline=assess(months[-1], 35, 1600, 4),
     )
 
 
 if __name__ == "__main__":
     out = {}
-    for city in ["lon", "mtl", "sf", "ba", "chi"]:
+    for city in sorted(
+        p.stem
+        for p in Path("public/data").glob("*.txt")
+        if p.stem not in ("series", "india", "regions")
+    ):
         out[city] = fit(city)
         print(city, out[city], flush=True)
     Path("web/profiles.json").write_text(json.dumps(out, indent=2) + "\n")

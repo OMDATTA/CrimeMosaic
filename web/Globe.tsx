@@ -1,3 +1,5 @@
+import { countriesInfo, Context } from "./Context";
+import { cityPeriod } from "./data";
 import { useEffect, useRef, useState } from "react";
 import {
   geoOrthographic,
@@ -45,19 +47,43 @@ const regions = {
   india: { name: "India", country: "India", lat: 22.4, lng: 79 },
 };
 type Region = keyof typeof regions;
-const archives: Region[] = ["india", "lon", "mtl", "chi", "sf", "ba"];
+const archives: Region[] = [
+  "india",
+  "blr",
+  "lon",
+  "mtl",
+  "chi",
+  "sf",
+  "ba",
+  "ny",
+  "la",
+  "bir",
+  "lee",
+  "bri",
+  "car",
+  "mys",
+  "hub",
+  "mng",
+  "bel",
+  "kal",
+];
 const iso: Record<string, Region[]> = {
-  "356": ["india"],
-  "826": ["lon"],
+  "356": ["india", "blr", "mys", "hub", "bel", "kal", "mng"],
+  "826": ["lon", "bir", "lee", "bri", "car"],
   "124": ["mtl"],
-  "840": ["chi", "sf"],
+  "840": ["chi", "sf", "ny", "la"],
   "032": ["ba"],
 };
 const countryList = () =>
   high.countries
     .map((f) => ({
-      name: f.properties.name,
-      center: geoCentroid(f),
+      name: countriesInfo[String(f.id)]?.[0] ?? f.properties.name,
+      center: countriesInfo[String(f.id)]
+        ? ([countriesInfo[String(f.id)][3], countriesInfo[String(f.id)][2]] as [
+            number,
+            number,
+          ])
+        : geoCentroid(f),
       code: String(f.id),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -96,12 +122,35 @@ export default function Globe({
     zoom: (factor: number) => {},
   });
   const [countries, update] = useState(countryList);
-  const matches = [...places, ...countries.filter((f) => f.name !== "India")]
-    .filter((f) => norm(f.name).includes(norm(query)))
+  const aliases: Record<string, string> = {
+    "356": "Karnataka Bangalore Delhi",
+    "840": "USA California Illinois",
+    "826": "UK England Wales",
+    "410": "Korea Seoul",
+    "392": "Tokyo",
+    "724": "Barcelona",
+    "250": "Paris",
+    "276": "Berlin",
+    "124": "Toronto Vancouver Ontario Alberta Quebec",
+    "032": "Rosario Santa Fe Mendoza Córdoba",
+    blr: "Bangalore",
+    mys: "Mysore",
+    mng: "Mangalore",
+  };
+  const matches = [...countries, ...places.filter((f) => f.code !== "india")]
+    .filter((f) =>
+      norm(f.name + " " + (aliases[f.code] || "")).includes(norm(query.trim())),
+    )
     .slice(0, 7);
   const highlighted = useRef("");
-  highlighted.current = country;
+
   const active = countries.find((c) => c.name === country);
+  highlighted.current = active?.code || "";
+  const [hover, setHover] = useState("");
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scroll.current?.scrollTo({ top: 0 });
+  }, [active?.code, focus]);
   useEffect(() => {
     const node = ref.current!,
       ctx = node.getContext("2d")!,
@@ -169,9 +218,9 @@ export default function Globe({
       ctx.stroke();
       for (const f of geo.countries) {
         ctx.fillStyle =
-          highlighted.current && highlighted.current === f.properties.name
+          highlighted.current && highlighted.current === String(f.id)
             ? "#eabc71"
-            : iso[String(f.id)]
+            : countriesInfo[String(f.id)]
               ? "#59b9ac"
               : dark
                 ? "#345b67"
@@ -210,6 +259,21 @@ export default function Globe({
           tag = badges.children[i] as HTMLElement;
         const [px, py] = projection(p)!;
         tag.hidden = true;
+        if (
+          z < 2.3 &&
+          [
+            "mys",
+            "mng",
+            "hub",
+            "bel",
+            "kal",
+            "lee",
+            "bir",
+            "car",
+            "bri",
+          ].includes(id)
+        )
+          return;
         if (
           geoDistance([x, y], p) > 1.565 ||
           px < 0 ||
@@ -311,19 +375,57 @@ export default function Globe({
         draw();
       }
     });
+    const pointers = new Map<number, [number, number]>();
+    const gap = () => {
+      const [a, b] = [...pointers.values()];
+      return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0;
+    };
+    let lastHover = 0;
+    node.onpointerleave = () => setHover("");
     node.onpointerdown = (e) => {
+      setHover("");
+      pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pointers.size > 1) {
+        node.setPointerCapture(e.pointerId);
+        drag = null;
+        return;
+      }
       node.setPointerCapture(e.pointerId);
       cancelAnimationFrame(anim);
       drag = { x: e.clientX, y: e.clientY, a: x, b: y };
     };
     node.onpointermove = (e) => {
-      if (!drag) return;
+      if (pointers.has(e.pointerId)) {
+        const before = gap();
+        pointers.set(e.pointerId, [e.clientX, e.clientY]);
+        if (before > 0 && gap() > 0) {
+          zoom(gap() / before);
+          return;
+        }
+      }
+      if (!drag) {
+        if (e.pointerType === "mouse" && performance.now() - lastHover > 70) {
+          lastHover = performance.now();
+          const p = projection.invert!([e.offsetX, e.offsetY]);
+          const f =
+            p &&
+            Math.hypot(e.offsetX - w / 2, e.offsetY - h / 2) <
+              projection.scale()
+              ? low.countries.find((f) => geoContains(f, p))
+              : null;
+          setHover(
+            f ? countriesInfo[String(f.id)]?.[0] || f.properties.name : "",
+          );
+        }
+        return;
+      }
       const speed = 145 / Math.min(w, h) / z;
       x = ((((drag.a - (e.clientX - drag.x) * speed) % 360) + 540) % 360) - 180;
       y = limit(drag.b + (e.clientY - drag.y) * speed, -89, 89);
       next();
     };
     node.onpointerup = (e) => {
+      pointers.delete(e.pointerId);
       if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) {
         const rect = node.getBoundingClientRect(),
           px = e.clientX - rect.left,
@@ -332,7 +434,9 @@ export default function Globe({
         if (point && Math.hypot(px - w / 2, py - h / 2) <= projection.scale()) {
           const f = high.countries.find((f) => geoContains(f, point));
           if (!f) next();
-          setCountry(f?.properties.name || "");
+          setCountry(
+            countriesInfo[String(f?.id)]?.[0] || f?.properties.name || "",
+          );
           setFocus(null);
           setSearch(false);
           setQuery("");
@@ -340,7 +444,8 @@ export default function Globe({
       }
       drag = null;
     };
-    node.onpointercancel = () => {
+    node.onpointercancel = (e) => {
+      pointers.delete(e.pointerId);
       drag = null;
     };
     node.onwheel = (e) => {
@@ -362,6 +467,7 @@ export default function Globe({
     return () => {
       live = false;
       observer.disconnect();
+      node.onpointerleave = null;
       cancelAnimationFrame(anim);
       clearTimeout(finish);
       node.onpointerup =
@@ -374,8 +480,16 @@ export default function Globe({
     };
   }, [dark]);
   useEffect(() => {
-    if (active) controls.current.move(...active.center, 1.4);
-  }, [active]);
+    if (active)
+      controls.current.move(
+        ...active.center,
+        ["356", "826", "392", "410", "250", "276", "724"].includes(active.code)
+          ? 3.25
+          : active.code === "124"
+            ? 1.15
+            : 1.55,
+      );
+  }, [active, dark]);
   function pick(p: (typeof countries)[number]) {
     setQuery("");
     setSearch(false);
@@ -389,6 +503,12 @@ export default function Globe({
     }
   }
   const options = focus ? [focus] : active ? iso[active.code] || [] : archives;
+  function countryPick(id: string) {
+    setFocus(null);
+    setQuery("");
+    setSearch(false);
+    setCountry(countriesInfo[id][0]);
+  }
   function reset() {
     setFocus(null);
     setCountry("");
@@ -399,13 +519,10 @@ export default function Globe({
   return (
     <main className="world">
       <aside>
-        <div className="scroll">
+        <div className="scroll" ref={scroll}>
           <small>CrimeMosaic / World</small>
           <h1>Incident globe</h1>
-          <p>
-            Explore published records by place and period. Pick a marker or
-            search the globe.
-          </p>
+          <p>17 city maps · 10 national series · 1 district atlas</p>
           <div className="lookup">
             <Search />
             <input
@@ -433,6 +550,15 @@ export default function Globe({
               </div>
             )}
           </div>
+          {!active && !focus && (!search || !query) && (
+            <div className="countryList">
+              {Object.entries(countriesInfo).map(([id, [name]]) => (
+                <button key={id} onClick={() => countryPick(id)}>
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
           <section>
             <div className="line">
               <h2>
@@ -445,9 +571,12 @@ export default function Globe({
                   View all
                 </button>
               ) : (
-                <small>06</small>
+                <small>{archives.length}</small>
               )}
             </div>
+            {!!active && options.length > 0 && (
+              <small>Open local archive</small>
+            )}
             {options.map((id) => (
               <button
                 key={id}
@@ -461,16 +590,16 @@ export default function Globe({
                   <span>
                     {id === "india"
                       ? "36 regions · 2017–2022"
-                      : regions[id].country +
-                        " · " +
-                        (id === "chi" ? "Jan–Jun" : "May–Jun") +
-                        " 2024"}
+                      : regions[id].country + " · " + cityPeriod(id)}
                   </span>
                 </div>
                 <ArrowUpRight />
               </button>
             ))}
-            {!options.length && (
+            {active && countriesInfo[active.code] && (
+              <Context key={active.code} id={active.code} />
+            )}
+            {!options.length && !(active && countriesInfo[active.code]) && (
               <p>
                 No published archive connected here. Import a local CSV to
                 explore this area.
@@ -481,6 +610,18 @@ export default function Globe({
             Historical records only. Unmarked places have no connected data.
             They are not zero-crime areas.
           </p>
+          {focus && (
+            <button
+              className="text"
+              onClick={() =>
+                countryPick(
+                  Object.keys(iso).find((k) => iso[k].includes(focus))!,
+                )
+              }
+            >
+              View country records →
+            </button>
+          )}
           {error && <p role="alert">{error}</p>}
         </div>
         <footer>
@@ -505,7 +646,7 @@ export default function Globe({
         </div>
         <div className="worldkey">
           <i />
-          Archive coverage
+          {hover || "Connected countries"}
         </div>
         <div className="orbit">
           <button
@@ -524,7 +665,9 @@ export default function Globe({
             <RotateCcw />
           </button>
         </div>
-        <div className="hint">{busy || "Drag to rotate · scroll to zoom"}</div>
+        <div className="hint">
+          {busy || "Drag to rotate · pinch or scroll to zoom"}
+        </div>
       </article>
     </main>
   );

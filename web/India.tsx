@@ -1,7 +1,7 @@
 import Regions from "./Regions";
 import { useEffect, useState, useMemo } from "react";
 import { Download, ChevronRight } from "lucide-react";
-import { archive, fmt, save } from "./data";
+import { archive, fmt, save, cities, City } from "./data";
 type Entry = [string, string, string, string, ...number[]];
 type IndiaData = { rows: Entry[]; fields: string[] };
 const years = ["2017", "2018", "2019", "2020", "2021", "2022"];
@@ -50,7 +50,15 @@ const readable = (s: string) =>
     .replace(/\b\w/g, (c) => c.toUpperCase())
     .replace("Pocso", "POCSO")
     .replace("Ipc", "IPC");
-export default function India() {
+export default function India({
+  sample,
+  busy,
+  error,
+}: {
+  sample: (id: City) => void;
+  busy: string;
+  error: string;
+}) {
   const [mapMode, setMap] = useState(true);
   const [d, set] = useState<IndiaData | null>(null),
     [failed, fail] = useState(false),
@@ -162,6 +170,20 @@ export default function India() {
           </button>
         </div>
       </div>
+      <section className="firStrip">
+        <div>
+          <small>Local heatmaps · Karnataka</small>
+          <p>2022–23 FIR sample · separate from district totals</p>
+        </div>
+        {(Object.keys(cities) as City[])
+          .filter((k) => cities[k].country === "India")
+          .map((k) => (
+            <button key={k} disabled={!!busy} onClick={() => sample(k)}>
+              {cities[k].name} ↗
+            </button>
+          ))}
+        {busy || error}
+      </section>
       <div className="inbody">
         <div className="tilemap">
           <div className="line">

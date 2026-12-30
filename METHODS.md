@@ -32,9 +32,30 @@ To reproduce these three archives, supply the original India CSV, the complete S
 python scripts/expand.py INDIA.csv montreal-may.json montreal-june.json delitos_2024.csv
 ```
 
+## Extended coverage
+
+The [input manifest](scripts/inputs.json) records each file name, original URL and download checksum. Download the inputs under their manifest names in a private directory. The snapshot builders consume local files. Revisions to upstream data can change counts. The national and regional datasets have separate units and must not be summed.
+
+```sh
+python scripts/coverage.py private
+python scripts/extra_areas.py private
+python scripts/provinces.py private
+python -m scripts.calibrate
+```
+
+**Karnataka** · [Vansh Angaria, FIR Details, Kaggle](https://www.kaggle.com/datasets/vanshangaria/fir-details-karnataka-police), listed under Apache 2.0. The 2022–23 extract covers six urban filing jurisdictions. Retain finite coordinates within 0.21° latitude and 0.24° longitude of the reference city. Exclude positions repeated at least ten times after rounding to five decimals across both years within the city. This heuristic reduces possible placeholder concentrations and can also exclude legitimate repeat locations. Remaining coordinates may still reflect administrative offices. No independent completeness or address validation was possible.
+
+Use 0.003° cells in Bengaluru and 0.005° cells elsewhere in Karnataka. These six heatmaps use log(1 + intensity) relative to the peak to reveal smaller peaks. The selected cell’s count remains unsmoothed. Filing unit hints use the most frequent unit across all categories in a cell-year. A filing unit is not a boundary. Includes non-crime records such as accidents and missing-person reports. Avoid interpreting changes as trends in underlying crime. [DataMeet BBMP](https://github.com/datameet/Municipal_Spatial_Data/tree/master/Bangalore) provides simplified reference geometry for 243 Bengaluru wards. DataMeet outlines retain their attribution and share-alike terms.
+
+**US and UK** · [New York complaints](https://data.cityofnewyork.us/d/qgea-i56i) and [Los Angeles reports](https://data.lacity.org/d/2nrs-mtv8) use occurrence dates, bounded coordinates and 0.008° × 0.010° cells. The four new [Police.uk](https://data.police.uk/docs/method/crime-street/) snapshots use a one-mile query and 0.002° × 0.003° cells. Street labels are approximate and show the most frequent published label in the cell-month. New York, Los Angeles and Bristol use additional Inside Airbnb reference outlines, with Bristol clipped to the study disk.
+
+**Regional and national records** · [Statistics Canada table 35-10-0026-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510002601) supplies a weighted severity index. [Argentina SNIC](https://www.argentina.gob.ar/seguridad/estadisticascriminales/bases-de-datos) supplies intentional homicide victim counts, category 1, by province and department. Select a year to rerank provinces. The regional selectors also include publisher-defined special areas. Base maps adapt [geoBoundaries](https://www.geoboundaries.org/) ADM1 simplified geometry from Statistics Canada (Open Government Licence Canada 2.0) and Wikimedia (CC BY 2.5). Small islands are simplified or omitted. [World Bank / UNODC](https://data.worldbank.org/indicator/VC.IHR.PSRC.P5) provides national intentional homicide rates per 100,000 from 2010 where reported. Missing years are omitted. Rates and dates vary by country.
+
+**Press extracts** · The linked sources in [Context.tsx](web/Context.tsx) supply individual published statistics for Delhi, Tokyo, Seoul, Paris, Berlin and Barcelona. Dates, jurisdiction and offence types differ. They are manually curated context, excluded from heatmaps and clustering.
+
 ## Reading area colours
 
-The default city map ranks named areas by the sum of **displayed** cell counts and colours them in five rank bands. Counts are assigned by point-in-polygon at each grid centre. A cell can cross boundaries. Close ranks may receive different colours, and filtering recomputes the bands. Grey includes unmatched cells, which remain in the grid. Areas without a matched cell have no assigned count. A shaded polygon does not establish a uniform level of activity throughout it.
+The Areas view ranks named areas by the sum of **displayed** cell counts and colours them in five rank bands. Counts are assigned by point-in-polygon at each grid centre. A cell can cross boundaries. Close ranks may receive different colours, and filtering recomputes the bands. Grey includes unmatched cells, which remain in the grid. Areas without a matched cell have no assigned count. A shaded polygon does not establish a uniform level of activity throughout it.
 
 Selecting an area opens its highest-count cell. Dimensions approximate north–south and east–west distances at the centre latitude. The detail view lists up to two leading categories with at least five rows each when all categories are selected. GeoJSON exports each displayed cell as a closed longitude/latitude polygon, its centre’s area and an optional zero-based cluster label (−1 means noise). Cluster centroids can lie outside member cells.
 
@@ -60,9 +81,9 @@ The [offline study](scripts/study.py) uses the Chicago archive and writes [study
 
 ## City calibration
 
-Run `python -m scripts.calibrate` before building to regenerate [the profiles](web/profiles.json). Each city has 180 combinations of nine count floors, five radii based on grid height rounded to 100 m, and four minimum neighbourhood sizes. DBSCAN fits anew on each request. A profile supplies starting parameters, not a stored classifier.
+Run `python -m scripts.calibrate` before building to regenerate [the profiles](web/profiles.json). The 17 profiles cover 2,916 trials. Each city has 144 or 180 combinations of nine count floors, four or five distinct radii based on grid height rounded to 100 m, and four minimum neighbourhood sizes. DBSCAN fits anew on each request. A profile supplies starting parameters, not a stored classifier.
 
-The search averages scores over January–May 2024 for Chicago and May alone elsewhere. We inspected June while refining the scoring rule, so June is an exploratory comparison, not an independent test. The original baseline uses a 35-report floor, 1,600 m radius and four cells. All scores use all categories.
+The search averages scores over January–May 2024 for Chicago, 2022 for Karnataka and May 2024 elsewhere. Karnataka evaluation uses 2023. Bengaluru starts at ten reports per cell to stay within the API size limit. We inspected June while refining the scoring rule, so June is an exploratory comparison, not an independent test. The original baseline uses a 35-report floor, 1,600 m radius and four cells. All scores use all categories.
 
 - 30% separation, using nonnegative silhouette.
 - 25% report coverage, using clustered reports divided by reports in all cells with at least five rows, before the candidate floor.

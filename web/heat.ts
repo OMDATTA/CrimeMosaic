@@ -8,6 +8,7 @@ export function heatLayer(
   dx: number,
   dy: number,
   layer: L.LayerGroup,
+  logarithmic = false,
 ) {
   if (!points.length) return false;
   let left = 180,
@@ -56,7 +57,10 @@ export function heatLayer(
     [172, 24, 75],
   ];
   for (let i = 0; i < pixels.length; i++) {
-    const u = Math.sqrt(pixels[i] / peak) * 4,
+    const u =
+        (logarithmic
+          ? Math.log1p(pixels[i]) / Math.log1p(peak)
+          : Math.sqrt(pixels[i] / peak)) * 4,
       ix = Math.min(3, Math.floor(u)),
       f = u - ix;
     for (let j = 0; j < 3; j++)

@@ -37,10 +37,35 @@ try {
   await p.setViewportSize({ width: 1440, height: 920 });
   await p.getByLabel("Find a country or archive").fill("Japan");
   await click("Japan");
+  await p.getByText(/Tokyo prefecture/).waitFor();
+  await shot("jp");
+  for (const country of [
+    "South Korea",
+    "Germany",
+    "Spain",
+    "France",
+    "Argentina",
+    "Canada",
+  ]) {
+    await click("View all");
+    await p.locator(".countryList").getByText(country, { exact: true }).click();
+    await p.locator(".context .series").first().waitFor();
+    if (country === "Canada" || country === "Argentina") {
+      await p.getByLabel("Province map year").selectOption("2022");
+      await p.getByLabel("Region or metro").selectOption({ index: 3 });
+      await shot(country);
+    }
+  }
+  await click("View all");
+  await p.getByLabel("Find a country or archive").fill("Iceland");
+  await click("Iceland");
   await p.getByText(/No published archive/).waitFor();
   await click("View all");
   const openArchive = async (name) =>
-    p.locator(".world .dataset").filter({ hasText: name }).click();
+    p
+      .locator(".world .dataset")
+      .filter({ has: p.getByText(name, { exact: true }) })
+      .click();
   await openArchive("India");
   await p.getByText("29,949", { exact: true }).first().waitFor();
   await shot("india");
@@ -50,6 +75,35 @@ try {
   await shot("districts");
   await p.getByLabel("India year").selectOption("2018");
   await p.getByLabel("India category").selectOption("15");
+  await p.locator(".firStrip button").first().click();
+  await p.locator(".leaflet-image-layer").waitFor();
+  await p.locator(".areaRanks button").first().waitFor();
+  await shot("blr");
+  await p.getByLabel("Year", { exact: true }).selectOption("2022");
+  await click("Areas");
+  await shot("wards");
+  await click("Globe");
+  for (const city of [
+    "Mysuru",
+    "Kalaburagi",
+    "Hubballi–Dharwad",
+    "Belagavi",
+    "Mangaluru",
+    "Cardiff",
+    "Birmingham",
+    "Bristol",
+    "Leeds",
+    "New York City",
+    "Los Angeles",
+  ]) {
+    await openArchive(city);
+    await p.locator(".metric").waitFor();
+    if (["New York City", "Los Angeles"].includes(city))
+      await p.locator(".areaRanks button").first().waitFor();
+    else await p.locator(".leaflet-image-layer").waitFor();
+    await click("Globe");
+  }
+  await openArchive("India");
   await click("Globe");
   for (const [name, count] of [
     ["Montréal", "2,329"],

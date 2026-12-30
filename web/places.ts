@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Cell, City, key } from "./data";
+import { Cell, City, key, hasOutlines } from "./data";
 import type { LatLngTuple } from "leaflet";
 export type Area = [string, LatLngTuple, LatLngTuple[][]];
 export function contains([, , rings]: Area, p: Cell) {
@@ -21,7 +21,7 @@ const empty: Area[] = [];
 export function useAreas(city: City | null, points: Cell[]) {
   const [data, set] = useState<{ city: City; areas: Area[] }>();
   useEffect(() => {
-    if (!city) return;
+    if (!city || !hasOutlines(city)) return;
     const ctrl = new AbortController();
     fetch("/data/" + (city === "chi" ? "" : city + "-") + "areas.json", {
       signal: ctrl.signal,

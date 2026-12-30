@@ -1,0 +1,94 @@
+{
+  "wb": {
+    "url": "https://api.worldbank.org/v2/country/JPN;KOR;DEU;ESP;FRA;IND;CAN;ARG;USA;GBR/indicator/VC.IHR.PSRC.P5?format=json&per_page=1000",
+    "sha256": "005bb2862ce3d95c9a423cbb59f5b0487846a3d06ea4b226b0690c9e82989aae"
+  },
+  "bir05": {
+    "url": "https://data.police.uk/api/crimes-street/all-crime?lat=52.48&lng=-1.9&date=2024-05",
+    "sha256": "c69e9b3f73de834feb394896d8b26ff947bc7b7454219c002894b626612d9b5a"
+  },
+  "bir06": {
+    "url": "https://data.police.uk/api/crimes-street/all-crime?lat=52.48&lng=-1.9&date=2024-06",
+    "sha256": "e20794429ff3ee813e68e6d2c6924058fb9bcd345f5ebc23fb4b11399eff0993"
+  },
+  "lee05": {
+    "url": "https://data.police.uk/api/crimes-street/all-crime?lat=53.8&lng=-1.55&date=2024-05",
+    "sha256": "9f0ef837c9c2bef59c3728b484c8f8bbbb1f5bb3d733a721742832ee8223ac8a"
+  },
+  "lee06": {
+    "url": "https://data.police.uk/api/crimes-street/all-crime?lat=53.8&lng=-1.55&date=2024-06",
+    "sha256": "513f51398337eabf538fe5113090c348150ffb3309c0f465f15ba53b5ae43d15"
+  },
+  "bri05": {
+    "url": "https://data.police.uk/api/crimes-street/all-crime?lat=51.45&lng=-2.59&date=2024-05",
+    "sha256": "02bc2181161516d329bfb4a592182f2d3f9595b21873640e96af7a02573df8ed"
+  },
+  "bri06": {
+    "url": "https://data.police.uk/api/crimes-street/all-crime?lat=51.45&lng=-2.59&date=2024-06",
+    "sha256": "0511e6b5362cc3c2784f9a11bae6fd2625cc250ac0dfe17c7313c4c47b2a0fab"
+  },
+  "car05": {
+    "url": "https://data.police.uk/api/crimes-street/all-crime?lat=51.48&lng=-3.18&date=2024-05",
+    "sha256": "faea5b09b7d06fd6a1518b4e925c9a074d775cf3c767c3d6d4268dbf27338b3b"
+  },
+  "car06": {
+    "url": "https://data.police.uk/api/crimes-street/all-crime?lat=51.48&lng=-3.18&date=2024-06",
+    "sha256": "9023e36de396994b989885eafcd3071e69cf0bbe0ceece8ec65fc4835c2bd58a"
+  },
+  "ny5": {
+    "url": "https://data.cityofnewyork.us/resource/qgea-i56i.csv?%24select=cmplnt_fr_dt%2Cofns_desc%2Clatitude%2Clongitude&%24where=cmplnt_fr_dt+%3E%3D+%272024-05-01%27+AND+cmplnt_fr_dt+%3C+%272024-06-01%27&%24limit=70000",
+    "sha256": "2a62fe5c3ccebe6f005eb35101a3ddfe8b062f40be95ed88dd047df60e4ac68a"
+  },
+  "ny6": {
+    "url": "https://data.cityofnewyork.us/resource/qgea-i56i.csv?%24select=cmplnt_fr_dt%2Cofns_desc%2Clatitude%2Clongitude&%24where=cmplnt_fr_dt+%3E%3D+%272024-06-01%27+AND+cmplnt_fr_dt+%3C+%272024-07-01%27&%24limit=70000",
+    "sha256": "9e379d0367344e34b4e9d79181290db0d89863c5be5bae2809e72584460b811d"
+  },
+  "la5": {
+    "url": "https://data.lacity.org/resource/2nrs-mtv8.csv?%24select=date_occ%2Ccrm_cd_desc%2Clat%2Clon&%24where=date_occ+%3E%3D+%272024-05-01%27+AND+date_occ+%3C+%272024-06-01%27&%24limit=70000",
+    "sha256": "2837a9a456b22caa0eee95e894045d2f75a1f0e3f652639c8d89ede62d79900a"
+  },
+  "la6": {
+    "url": "https://data.lacity.org/resource/2nrs-mtv8.csv?%24select=date_occ%2Ccrm_cd_desc%2Clat%2Clon&%24where=date_occ+%3E%3D+%272024-06-01%27+AND+date_occ+%3C+%272024-07-01%27&%24limit=70000",
+    "sha256": "9ecac736c8f7a4345a2cb63d08a00a26478bed0e5572ac702394b26700a616f9"
+  },
+  "ka2": {
+    "url": "https://www.kaggle.com/api/v1/datasets/download/vanshangaria/fir-details-karnataka-police",
+    "sha256": "da4f088df90c2d20769356ae9744f98bed71f7c821010b1f54e5fc10fca764fd"
+  },
+  "canada": {
+    "url": "https://www150.statcan.gc.ca/n1/tbl/csv/35100026-eng.zip",
+    "sha256": "f156f446e793ddafdaa0982c0f005d027d79355956bb92631b3dfee00f33020d"
+  },
+  "arprov": {
+    "url": "https://cloud-snic.minseg.gob.ar/Bases/SNIC/snic-provincias.csv",
+    "sha256": "2c201412af7315a350826c6bb978b810ff9be7fbafa3ff423279d489284bb166"
+  },
+  "ardep": {
+    "url": "https://cloud-snic.minseg.gob.ar/Bases/SNIC/snic-departamentos-anual.csv",
+    "sha256": "efa426a8a466803b44ee7dd755cd11c8ba728806a8feb159e36bbd1d14f3ca4c"
+  },
+  "bw": {
+    "url": "https://raw.githubusercontent.com/datameet/Municipal_Spatial_Data/master/Bangalore/BBMP.geojson",
+    "sha256": "4a1186d15da9396c259a2c01b135ee5e903948d45de6e91c49e0ddd72f359a7b"
+  },
+  "ny.geojson": {
+    "url": "https://data.insideairbnb.com/united-states/ny/new-york-city/2026-09-14/visualisations/neighbourhoods.geojson",
+    "sha256": "c0d3f80e341a4a95c40f37fc54c4af890c834bb30b5b27308e04033b05e9c3e7"
+  },
+  "la.geojson": {
+    "url": "https://data.insideairbnb.com/united-states/ca/los-angeles/2026-09-14/visualisations/neighbourhoods.geojson",
+    "sha256": "01e0a54ad32235b79ded22be5cdbe30145cc49c255caaa3dab1d9bf3c5b926f3"
+  },
+  "bri.geojson": {
+    "url": "https://data.insideairbnb.com/united-kingdom/england/bristol/2026-09-22/visualisations/neighbourhoods.geojson",
+    "sha256": "5d4890736a756b8d15706eb3627d2738c04fbf928b4863a4b3371770d27df942"
+  },
+  "CAN.geojson": {
+    "url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CAN/ADM1/geoBoundaries-CAN-ADM1_simplified.geojson",
+    "sha256": "9bc6cdd6a2ebefec522f8baaa4390db6a5685459a92d19846bed42a7c4937b43"
+  },
+  "ARG.geojson": {
+    "url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ARG/ADM1/geoBoundaries-ARG-ADM1_simplified.geojson",
+    "sha256": "d6272023694c7b8e9c3cc745fb2cb13754e8281b76781f2f26bf9c0b46c77952"
+  }
+}

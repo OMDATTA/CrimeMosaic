@@ -105,7 +105,7 @@ def kmeans(pts, weights, k):
     return labels
 
 
-def analyze(a):
+def analyze(a, models=("dbscan", "kmeans")):
     lat0 = sum(p.lat for p in a.current) / len(a.current)
     sx = 111195 * math.cos(math.radians(lat0))
     sy = 111195
@@ -157,7 +157,7 @@ def analyze(a):
         return zones, labels, round(sum(scores) / len(scores), 3) if scores else None
 
     report = {}
-    for model in ("dbscan", "kmeans"):
+    for model in models:
         start = perf_counter()
         zones, labels, sil = run(a.current, model)
         before, _, _ = run(a.previous, model)

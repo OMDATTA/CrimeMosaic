@@ -1,70 +1,4 @@
 {
-  "lon": {
-    "floor": 35,
-    "radius": 500,
-    "minimum": 6,
-    "months": 1,
-    "trials": 180,
-    "trainScore": 0.6565,
-    "june": {
-      "score": 0.6565,
-      "clusters": 2,
-      "silhouette": 0.526,
-      "coverage": 0.845,
-      "stability": 0.959
-    },
-    "baseline": {
-      "score": 0,
-      "clusters": 1,
-      "silhouette": null,
-      "coverage": 0.888,
-      "stability": 1.0
-    }
-  },
-  "mtl": {
-    "floor": 5,
-    "radius": 2600,
-    "minimum": 3,
-    "months": 1,
-    "trials": 180,
-    "trainScore": 0.6049,
-    "june": {
-      "score": 0.6035,
-      "clusters": 4,
-      "silhouette": 0.322,
-      "coverage": 0.964,
-      "stability": 1.0
-    },
-    "baseline": {
-      "score": 0,
-      "clusters": 1,
-      "silhouette": null,
-      "coverage": 0.17,
-      "stability": 0.96
-    }
-  },
-  "sf": {
-    "floor": 5,
-    "radius": 1600,
-    "minimum": 3,
-    "months": 1,
-    "trials": 180,
-    "trainScore": 0.6211,
-    "june": {
-      "score": 0.6182,
-      "clusters": 2,
-      "silhouette": 0.389,
-      "coverage": 1.0,
-      "stability": 1.0
-    },
-    "baseline": {
-      "score": 0,
-      "clusters": 1,
-      "silhouette": null,
-      "coverage": 0.716,
-      "stability": 1.0
-    }
-  },
   "ba": {
     "floor": 65,
     "radius": 2600,
@@ -72,7 +6,7 @@
     "months": 1,
     "trials": 180,
     "trainScore": 0.5665,
-    "june": {
+    "evaluation": {
       "score": 0.559,
       "clusters": 2,
       "silhouette": 0.369,
@@ -87,6 +21,116 @@
       "stability": 0.871
     }
   },
+  "bel": {
+    "floor": 10,
+    "radius": 600,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.5702,
+    "evaluation": {
+      "score": 0.5829,
+      "clusters": 3,
+      "silhouette": 0.609,
+      "coverage": 0.323,
+      "stability": 0.894
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 0,
+      "silhouette": null,
+      "coverage": 0,
+      "stability": 0
+    }
+  },
+  "bir": {
+    "floor": 5,
+    "radius": 400,
+    "minimum": 4,
+    "months": 1,
+    "trials": 144,
+    "trainScore": 0.5619,
+    "evaluation": {
+      "score": 0.6088,
+      "clusters": 2,
+      "silhouette": 0.323,
+      "coverage": 0.983,
+      "stability": 0.946
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.475,
+      "stability": 1.0
+    }
+  },
+  "blr": {
+    "floor": 10,
+    "radius": 500,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.6065,
+    "evaluation": {
+      "score": 0.5336,
+      "clusters": 28,
+      "silhouette": 0.164,
+      "coverage": 0.487,
+      "stability": 0.854
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.053,
+      "stability": 1.0
+    }
+  },
+  "bri": {
+    "floor": 10,
+    "radius": 400,
+    "minimum": 3,
+    "months": 1,
+    "trials": 144,
+    "trainScore": 0.6104,
+    "evaluation": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.827,
+      "stability": 0.848
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.355,
+      "stability": 1.0
+    }
+  },
+  "car": {
+    "floor": 10,
+    "radius": 400,
+    "minimum": 3,
+    "months": 1,
+    "trials": 144,
+    "trainScore": 0.6284,
+    "evaluation": {
+      "score": 0.5782,
+      "clusters": 4,
+      "silhouette": 0.355,
+      "coverage": 0.758,
+      "stability": 0.83
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.435,
+      "stability": 1.0
+    }
+  },
   "chi": {
     "floor": 80,
     "radius": 2300,
@@ -94,7 +138,7 @@
     "months": 5,
     "trials": 180,
     "trainScore": 0.6374,
-    "june": {
+    "evaluation": {
       "score": 0.6099,
       "clusters": 3,
       "silhouette": 0.509,
@@ -107,6 +151,226 @@
       "silhouette": null,
       "coverage": 0.823,
       "stability": 0.922
+    }
+  },
+  "hub": {
+    "floor": 5,
+    "radius": 1300,
+    "minimum": 4,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.7911,
+    "evaluation": {
+      "score": 0.7914,
+      "clusters": 2,
+      "silhouette": 0.797,
+      "coverage": 0.974,
+      "stability": 0.929
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 0,
+      "silhouette": null,
+      "coverage": 0.0,
+      "stability": 0.0
+    }
+  },
+  "kal": {
+    "floor": 5,
+    "radius": 1300,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.6027,
+    "evaluation": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.932,
+      "stability": 0.981
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 0,
+      "silhouette": null,
+      "coverage": 0,
+      "stability": 0
+    }
+  },
+  "la": {
+    "floor": 5,
+    "radius": 2100,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.7589,
+    "evaluation": {
+      "score": 0.6911,
+      "clusters": 6,
+      "silhouette": 0.401,
+      "coverage": 0.995,
+      "stability": 0.968
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.131,
+      "stability": 0.892
+    }
+  },
+  "lee": {
+    "floor": 10,
+    "radius": 400,
+    "minimum": 3,
+    "months": 1,
+    "trials": 144,
+    "trainScore": 0.6346,
+    "evaluation": {
+      "score": 0.6365,
+      "clusters": 2,
+      "silhouette": 0.555,
+      "coverage": 0.787,
+      "stability": 0.952
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.452,
+      "stability": 1.0
+    }
+  },
+  "lon": {
+    "floor": 35,
+    "radius": 500,
+    "minimum": 6,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.6565,
+    "evaluation": {
+      "score": 0.6565,
+      "clusters": 2,
+      "silhouette": 0.526,
+      "coverage": 0.845,
+      "stability": 0.959
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.888,
+      "stability": 1.0
+    }
+  },
+  "mng": {
+    "floor": 5,
+    "radius": 1300,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.6999,
+    "evaluation": {
+      "score": 0.7149,
+      "clusters": 3,
+      "silhouette": 0.69,
+      "coverage": 0.916,
+      "stability": 0.989
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 0,
+      "silhouette": null,
+      "coverage": 0,
+      "stability": 0
+    }
+  },
+  "mtl": {
+    "floor": 5,
+    "radius": 2600,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.6049,
+    "evaluation": {
+      "score": 0.6035,
+      "clusters": 4,
+      "silhouette": 0.322,
+      "coverage": 0.964,
+      "stability": 1.0
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.17,
+      "stability": 0.96
+    }
+  },
+  "mys": {
+    "floor": 10,
+    "radius": 1100,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.67,
+    "evaluation": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.153,
+      "stability": 0.85
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 0,
+      "silhouette": null,
+      "coverage": 0,
+      "stability": 0
+    }
+  },
+  "ny": {
+    "floor": 100,
+    "radius": 1800,
+    "minimum": 6,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.6703,
+    "evaluation": {
+      "score": 0.6654,
+      "clusters": 4,
+      "silhouette": 0.616,
+      "coverage": 0.44,
+      "stability": 0.942
+    },
+    "baseline": {
+      "score": 0.4469,
+      "clusters": 4,
+      "silhouette": -0.138,
+      "coverage": 0.821,
+      "stability": 0.922
+    }
+  },
+  "sf": {
+    "floor": 5,
+    "radius": 1600,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.6211,
+    "evaluation": {
+      "score": 0.6182,
+      "clusters": 2,
+      "silhouette": 0.389,
+      "coverage": 1.0,
+      "stability": 1.0
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.716,
+      "stability": 1.0
     }
   }
 }

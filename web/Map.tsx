@@ -41,6 +41,7 @@ type Props = {
   report?: Result;
   reset: number;
   geo: ReturnType<typeof useAreas>;
+  hint: (p: Cell) => string;
   dx: number;
   dy: number;
 };
@@ -55,6 +56,7 @@ export default function AtlasMap({
   report,
   reset,
   geo,
+  hint,
   dx,
   dy,
 }: Props) {
@@ -155,8 +157,8 @@ export default function AtlasMap({
     const used: L.Point[] = [];
     const byName = new Map(ranked.map((a, i) => [a.name, { ...a, i }]));
     const current = selected ? place(selected) : area;
-    if (city === "lon")
-      L.circle([51.507, -0.12], {
+    if (city && cities[city].country === "United Kingdom")
+      L.circle([cities[city].lat, cities[city].lng], {
         radius: 1609.344,
         interactive: false,
         fill: false,
@@ -211,6 +213,7 @@ export default function AtlasMap({
         const pt = m.latLngToContainerPoint(pos);
         if (
           !data ||
+          (style === "heat" && zoom < 13 && data.i >= 12 && !active) ||
           used.some(
             (q) => Math.abs(q.x - pt.x) < 112 && Math.abs(q.y - pt.y) < 36,
           )
@@ -239,12 +242,40 @@ export default function AtlasMap({
     };
   }, [geo, area, selected, style, outline, dark, zoom, failed, tiles, city]);
   useEffect(() => {
-    setStyle(mode === "Atlas" ? "areas" : "grid");
+    setStyle(
+      mode === "Atlas"
+        ? city &&
+          ["India", "United Kingdom"].includes(cities[city].country) &&
+          city !== "lon"
+          ? "heat"
+          : "areas"
+        : "grid",
+    );
   }, [reset, mode]);
   useEffect(() => {
     const m = map.current!;
     setArea("");
-    if (city) {
+    if (city && !["chi", "lon", "sf", "mtl", "ba"].includes(city)) {
+      const c = cities[city];
+      const km =
+        c.country === "United Kingdom"
+          ? 3.8
+          : city === "ny"
+            ? 56
+            : city === "la"
+              ? 81
+              : city === "blr"
+                ? 34
+                : city === "hub"
+                  ? 27
+                  : 19;
+      m.fitBounds(L.latLng(c.lat, c.lng).toBounds(km * 1000), {
+        paddingTopLeft: [18, 44],
+        paddingBottomRight: [18, 72],
+        maxZoom: 15,
+        animate: false,
+      });
+    } else if (city) {
       const bounds: L.LatLngBoundsLiteral =
         city === "mtl"
           ? [
@@ -305,7 +336,43 @@ export default function AtlasMap({
       layer = L.layerGroup().addTo(m);
     const old = new Map(previous.map((p) => [key(p), p.count]));
     const items = mode === "Cluster lab" && report ? report.points : points;
-    if (style === "heat") heatLayer(points, dx, dy, layer);
+    if (style === "heat")
+      heatLayer(
+        points,
+        dx,
+        dy,
+        layer,
+        !!city && cities[city].country === "India",
+      );
+    if (!areas.length && city && style === "heat") {
+      const labels: L.Point[] = [];
+      const names = new Set<string>();
+      for (const p of points) {
+        const name = hint(p);
+        if (!name || names.has(name)) continue;
+        const pos = m.latLngToContainerPoint(p);
+        if (
+          labels.some(
+            (q) => Math.abs(q.x - pos.x) < 126 && Math.abs(q.y - pos.y) < 52,
+          )
+        )
+          continue;
+        labels.push(pos);
+        names.add(name);
+        const label = document.createElement("div");
+        label.textContent =
+          (cities[city].country === "India" ? "Filed · " : "") + name;
+        L.marker(p, {
+          interactive: false,
+          icon: L.divIcon({
+            className: "areaName reportHint",
+            html: label,
+            iconSize: [116, 32],
+            iconAnchor: [58, 43],
+          }),
+        }).addTo(layer);
+      }
+    }
     const byCount = [...items].sort((a, b) => a.count - b.count);
     for (const p of byCount) {
       if (
@@ -365,7 +432,7 @@ export default function AtlasMap({
           : L.circleMarker([p.lat, p.lng], { ...props, radius: r });
       const label = document.createElement("b");
       label.textContent =
-        (place(p) ? place(p) + " · " : "") +
+        (place(p) || hint(p) ? (place(p) || hint(p)) + " · " : "") +
         fmt(p.count) +
         " reports" +
         (mode === "Compare" && delta !== null
@@ -653,7 +720,12 @@ export default function AtlasMap({
           </>
         ) : style === "heat" ? (
           <>
-            <b>Relative intensity · smoothed</b>
+            <b>
+              Relative intensity ·{" "}
+              {city && cities[city].country === "India"
+                ? "log scale"
+                : "smoothed"}
+            </b>
             <div>
               Low <span className="ramp" /> Peak
             </div>

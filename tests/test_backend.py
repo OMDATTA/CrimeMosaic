@@ -23,16 +23,54 @@ class Backend(unittest.TestCase):
         from scripts.calibrate import read, assess
 
         profiles = json.loads(Path("web/profiles.json").read_text())
-        self.assertEqual(set(profiles), {"chi", "sf", "mtl", "ba", "lon"})
+        self.assertEqual(len(profiles), 17)
         for city, profile in profiles.items():
             with self.subTest(city=city):
                 months, _ = read(city)
                 self.assertEqual(len(months) - 1, profile["months"])
-                self.assertEqual(profile["trials"], 180)
+                self.assertIn(profile["trials"], (144, 180))
                 self.assertEqual(
-                    assess(months[-1], profile["floor"], profile["radius"], profile["minimum"]),
-                    profile["june"],
+                    assess(
+                        months[-1],
+                        profile["floor"],
+                        profile["radius"],
+                        profile["minimum"],
+                    ),
+                    profile["evaluation"],
                 )
+
+    def test_extended_coverage(self):
+        def read_snapshot(name):
+            path = Path(f"public/data/{name}.txt")
+            return json.loads(gzip.decompress(base64.b64decode(path.read_bytes())))
+
+        wards = json.loads(Path("public/data/blr-areas.json").read_text())
+        self.assertEqual(len({a[0] for a in wards}), 243)
+        total = 0
+        for city in ("blr", "mys", "mng", "bel", "kal", "hub"):
+            d = read_snapshot(city)
+            self.assertEqual({r[0] for r in d["rows"]}, {"2022", "2023"})
+            counts = {}
+            for period, i, j, category, n in d["rows"]:
+                key = f"{period}:{i}:{j}"
+                counts[key] = counts.get(key, 0) + n
+                total += n
+            self.assertTrue(all(counts[k] >= 5 for k in d["hints"]))
+        self.assertEqual(total, 58722)
+
+    def test_province_matches(self):
+        data = json.loads(
+            gzip.decompress(
+                base64.b64decode(Path("public/data/series.txt").read_bytes())
+            )
+        )
+        self.assertEqual(len(data["countries"]), 10)
+        outlines = json.loads(Path("web/provinces.json").read_text())
+        for code, name, n in [("CAN", "canada", 13), ("ARG", "argentina", 24)]:
+            self.assertEqual(len(outlines[code]), n)
+            for label, path in outlines[code]:
+                self.assertTrue(path.startswith("M"))
+                self.assertIn("2024", data[name][label])
 
     def test_health(self):
         for path in ("health", "ready"):

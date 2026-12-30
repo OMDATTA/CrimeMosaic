@@ -636,3 +636,184 @@
     display: none;
   }
 }
+.countryList,
+.firStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.countryList {
+  margin: 12px 0 22px;
+}
+.countryList button,
+.firStrip button {
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.countryList button:hover,
+.firStrip button:hover {
+  background: var(--active);
+  border-color: var(--teal);
+}
+.firStrip {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 14px 18px;
+  max-width: 1550px;
+  margin: 0 auto 14px;
+  border-radius: 10px;
+}
+.firStrip div {
+  margin-right: auto;
+}
+.firStrip p {
+  margin: 3px 0;
+  font-size: 12px;
+}
+.coverageNote {
+  font-size: 13px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--teal);
+  background: var(--active);
+  line-height: 1.5;
+}
+.context section {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.context a {
+  color: var(--teal);
+  font-size: 13px;
+}
+.context .line {
+  font-size: 14px;
+}
+.context select {
+  max-width: 100%;
+  padding: 8px;
+}
+.context h3 {
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 8px 0;
+}
+.context p {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.context strong {
+  font-size: 26px;
+  letter-spacing: -0.6px;
+}
+.series {
+  background: var(--wash);
+  padding: 12px;
+  margin: 9px 0;
+  border-radius: 8px;
+}
+.seriesBars {
+  display: flex;
+  gap: 2px;
+}
+.seriesBars button {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: end;
+  flex-direction: column;
+  font-size: 10px;
+  gap: 5px;
+  padding: 5px 0;
+}
+.seriesBars i {
+  width: 80%;
+  background: #84b6b1;
+  border-radius: 3px 3px 0 0;
+}
+.seriesBars button:hover i,
+.seriesBars [aria-pressed="true"] i {
+  background: var(--teal);
+}
+.context svg.province {
+  display: block;
+  width: 100%;
+  height: 212px;
+  margin: 12px 0;
+}
+.province path {
+  stroke: var(--paper);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+.province path:hover,
+.province path[aria-pressed="true"],
+.province path:focus {
+  stroke: #ec8136;
+  stroke-width: 2;
+}
+.world .dataset:hover {
+  padding-left: 10px;
+  background: var(--wash);
+}
+.sky canvas {
+  touch-action: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world .dataset,
+  .countryList button,
+  .firStrip button,
+  .seriesBars i,
+  .province path {
+    transition:
+      background 0.2s,
+      padding 0.2s,
+      fill 0.25s,
+      height 0.28s;
+  }
+  .context,
+  .firStrip,
+  .india,
+  .world,
+  .scroll section,
+  article .popup,
+  .series {
+    animation: arrive 0.32s ease-out both;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0.15;
+      translate: 0 6px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+.areaFilter {
+  border: 1px solid var(--line);
+  background: var(--wash);
+  padding: 9px 12px;
+  border-radius: 6px;
+  width: 100%;
+  margin: 6px 0;
+}
+.areaRanks:empty:before {
+  content: "No matches for this selection";
+  color: var(--muted);
+  font-size: 13px;
+}
+.reportHint div {
+  font-weight: 500;
+  font-size: 10px;
+}
+.context select[aria-label="Region or metro"] {
+  width: 100%;
+}

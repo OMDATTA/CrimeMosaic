@@ -1,4 +1,57 @@
+const fir = (name: string, lat: number, lng: number) => ({
+  name,
+  lat,
+  lng,
+  zoom: 13,
+  country: "India",
+  link: "https://www.kaggle.com/datasets/vanshangaria/fir-details-karnataka-police",
+  source: "Karnataka FIR sample · Vansh Angaria",
+  scope:
+    "Karnataka · 2022–23 · partial geocoded FIR rows. Includes accidents and non-crime reports. Repeated locations filtered.",
+});
+const uk = (name: string, lat: number, lng: number) => ({
+  name,
+  lat,
+  lng,
+  zoom: 14,
+  country: "United Kingdom",
+  link: "https://data.police.uk/docs/method/crime-street/",
+  source: "Police.uk · Open Government Licence",
+  scope:
+    "One mile around the city centre · approximate street locations · includes anti-social behaviour",
+});
 export const cities = {
+  blr: fir("Bengaluru", 12.97, 77.59),
+  mys: fir("Mysuru", 12.31, 76.65),
+  mng: fir("Mangaluru", 12.88, 74.85),
+  hub: fir("Hubballi–Dharwad", 15.4, 75.07),
+  bel: fir("Belagavi", 15.85, 74.5),
+  kal: fir("Kalaburagi", 17.33, 76.83),
+  bir: uk("Birmingham", 52.48, -1.9),
+  lee: uk("Leeds", 53.8, -1.55),
+  bri: uk("Bristol", 51.45, -2.59),
+  car: uk("Cardiff", 51.48, -3.18),
+  ny: {
+    name: "New York City",
+    lat: 40.72,
+    lng: -73.97,
+    zoom: 11,
+    country: "United States",
+    source: "NYPD · Historic complaints",
+    link: "https://data.cityofnewyork.us/d/qgea-i56i",
+    scope: "New York · geocoded complaints by occurrence start date",
+  },
+  la: {
+    name: "Los Angeles",
+    lat: 34.05,
+    lng: -118.27,
+    zoom: 11,
+    country: "United States",
+    source: "LAPD · Crime data from 2020",
+    link: "https://data.lacity.org/d/2nrs-mtv8",
+    scope:
+      "California · recorded offences by occurrence date, approximate coordinates",
+  },
   mtl: {
     name: "Montréal",
     country: "Canada",
@@ -55,9 +108,18 @@ export const cities = {
   },
 };
 export type City = keyof typeof cities;
+export const cityPeriod = (id: City) =>
+  cities[id].country === "India"
+    ? "2022–2023"
+    : id === "chi"
+      ? "Jan–Jun 2024"
+      : "May–Jun 2024";
+export const hasOutlines = (id: City) =>
+  ["ny", "la", "blr", "bri", "chi", "sf", "mtl", "lon", "ba"].includes(id);
 export type Row = [string, number, number, string, number];
 export type Data = {
   rows: Row[];
+  hints?: Record<string, string>;
   dy: number;
   dx: number;
   excluded: number;
@@ -83,14 +145,17 @@ export type Result = {
 export type Report = { dbscan: Result; kmeans: Result };
 export const fmt = (n: number) => n.toLocaleString("en-US");
 export const period = (s: string) =>
-  s
-    ? new Date(s + "-01T12:00:00Z").toLocaleDateString("en-GB", {
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-    : "—";
+  s.length === 4
+    ? s
+    : s
+      ? new Date(s + "-01T12:00:00Z").toLocaleDateString("en-GB", {
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        })
+      : "—";
 export function offset(m: string, delta: number) {
+  if (m.length === 4) return String(Number(m) + delta);
   const d = new Date(m + "-01T00:00Z");
   d.setUTCMonth(d.getUTCMonth() + delta);
   return d.toISOString().slice(0, 7);
@@ -117,7 +182,7 @@ export function grid(d: Data, month: string, cat: string) {
     .sort((a, b) => b.count - a.count);
 }
 export async function archive<T = Data>(
-  city: City | "india" | "regions",
+  city: City | "india" | "regions" | "series",
 ): Promise<T> {
   const res = await fetch("/data/" + city + ".txt");
   if (!res.ok) throw Error("Archive unavailable");
