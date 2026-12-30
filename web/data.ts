@@ -1,4 +1,26 @@
 export const cities = {
+  mtl: {
+    name: "Montréal",
+    country: "Canada",
+    zoom: 11,
+    lat: 45.53,
+    lng: -73.7,
+    link: "https://donnees.montreal.ca/dataset/actes-criminels",
+    source: "Ville de Montréal · SPVM",
+    scope:
+      "Selected recorded offences • CC BY 4.0 • geolocated rows only, not official totals",
+  },
+  ba: {
+    name: "Buenos Aires",
+    country: "Argentina",
+    zoom: 12,
+    lat: -34.61,
+    lng: -58.43,
+    link: "https://data.buenosaires.gob.ar/dataset/delitos/resource/49f58c2e-21d7-4766-84e0-4bb753d28478",
+    source: "Buenos Aires Data · Delitos 2024",
+    scope:
+      "Selected offences in the autonomous city • CC BY • rows, not the cantidad field",
+  },
   chi: {
     name: "Chicago",
     country: "United States",
@@ -94,7 +116,7 @@ export function grid(d: Data, month: string, cat: string) {
     .filter((p) => p.count >= 5)
     .sort((a, b) => b.count - a.count);
 }
-export async function archive(city: City): Promise<Data> {
+export async function archive<T = Data>(city: City | "india"): Promise<T> {
   const res = await fetch("/data/" + city + ".txt");
   if (!res.ok) throw Error("Archive unavailable");
   const bytes = Uint8Array.from(atob(await res.text()), (s) => s.charCodeAt(0));

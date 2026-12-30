@@ -26,10 +26,44 @@ try {
   if (!process.env.PREVIEW)
     await p.route("https://*.basemaps.cartocdn.com/**", (r) => r.abort());
   await p.goto("http://127.0.0.1:8000/", { waitUntil: "domcontentloaded" });
+  await p.getByText("Incident globe", { exact: true }).waitFor();
+  await p.waitForTimeout(950);
+  await shot("world");
+  await click("Zoom globe in");
+  await click("Reset globe");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForTimeout(400);
+  await shot("smallworld");
+  await p.setViewportSize({ width: 1440, height: 920 });
+  await p.getByLabel("Find a country or archive").fill("Japan");
+  await click("Japan");
+  await p.getByText(/No published archive/).waitFor();
+  await click("View all");
+  const openArchive = async (name) =>
+    p.locator(".world .dataset").filter({ hasText: name }).click();
+  await openArchive("India");
+  await p.getByText("29,949", { exact: true }).first().waitFor();
+  await shot("india");
+  await p.locator(".tiles [aria-label='West Bengal']").click();
+  await p.getByLabel("India year").selectOption("2018");
+  await p.getByLabel("India category").selectOption("15");
+  await click("Globe");
+  for (const [name, count] of [
+    ["Montréal", "2,329"],
+    ["Buenos Aires", "12,551"],
+  ]) {
+    await openArchive(name);
+    await p.locator(".metric").getByText(count, { exact: true }).waitFor();
+    await click("Globe");
+  }
+  await openArchive("Chicago");
   await p.getByText("23,119", { exact: true }).waitFor();
   await p.waitForTimeout(1900);
   console.log((await body()).slice(0, 330));
   await shot("atlas");
+  await click("Heat");
+  await p.locator(".leaflet-image-layer").waitFor();
+  await shot("heat");
   await click("Grid");
   await click("Circles");
   await click("Follow my live location");

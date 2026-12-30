@@ -34,6 +34,9 @@ import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/ibm-plex-sans/latin-600.css";
 import "@fontsource/ibm-plex-sans/latin-700.css";
 import "./style.css";
+import "./world.css";
+import Globe from "./Globe";
+import India from "./India";
 import study from "./study.json";
 import AtlasMap, { shade, palette } from "./Map";
 import {
@@ -61,6 +64,15 @@ const total = (d: Data, m: string, c: string) =>
     0,
   );
 function App() {
+  const [screen, view] = useState<"world" | "atlas" | "india">(
+    location.pathname === "/workspace" ? "atlas" : "world",
+  );
+  function travel(next: "world" | "atlas" | "india") {
+    invalidate();
+    setModal("");
+    view(next);
+  }
+
   const panel = useRef<HTMLDivElement>(null);
   const [src, setSrc] = useState<Source | null>(null),
     [month, setMonth] = useState(""),
@@ -159,6 +171,7 @@ function App() {
     setModal(name);
   }
   function install(s: Source) {
+    view("atlas");
     invalidate();
     setSrc(s);
     setMonth(
@@ -181,7 +194,7 @@ function App() {
     try {
       const d = await archive(id);
       if (ticket === epoch.current) {
-        setCity(id);
+        setCity(id === "ba" || id === "mtl" ? "chi" : id);
         install({
           data: d,
           city: id,
@@ -197,7 +210,7 @@ function App() {
     }
   }
   useEffect(() => {
-    sample("chi");
+    if (location.pathname === "/workspace") sample("chi");
     return cancel;
   }, []);
   useEffect(() => {
@@ -398,13 +411,31 @@ function App() {
           CrimeMosaic
         </div>
         <nav>
-          {modes.map((v, i) => {
+          <button
+            aria-pressed={screen === "world"}
+            onClick={() => travel("world")}
+          >
+            <Globe2 />
+            Globe
+          </button>
+          {screen === "india" && (
+            <button aria-pressed="true" onClick={() => travel("india")}>
+              India
+            </button>
+          )}
+
+          {(screen === "atlas" ? modes : ["Atlas"]).map((v, i) => {
             const Icon = [MapPinned, ChartNoAxesCombined, Scan][i];
             return (
               <button
                 key={v}
-                aria-pressed={mode === v}
+                aria-pressed={screen === "atlas" && mode === v}
                 onClick={() => {
+                  if (screen !== "atlas") {
+                    if (src) travel("atlas");
+                    else sample("chi");
+                    return;
+                  }
                   if (v !== mode) {
                     invalidate();
                     setMode(v);
@@ -439,414 +470,437 @@ function App() {
           </button>
         </div>
       </header>
-      <main className={collapsed ? "compact" : ""}>
-        <aside>
-          <button className="handle" onClick={() => setCollapsed(!collapsed)}>
-            {collapsed ? "Show filters" : "Show map"} <ChevronDown />
-          </button>
-          <div ref={panel} className="scroll">
-            <button className="city" onClick={() => open("Data sources")}>
-              <div>
-                <small>
-                  {c?.country || "Private session"} / {src?.origin || "Loading"}
-                </small>
-                <h1>{src?.name || "CrimeMosaic"}</h1>
-              </div>
-              <ChevronDown />
+      {screen === "world" ? (
+        <Globe
+          dark={dark}
+          select={(id) => (id === "india" ? travel("india") : sample(id))}
+          busy={busy}
+          error={err}
+          upload={() => open("Data sources")}
+        />
+      ) : screen === "india" ? (
+        <India />
+      ) : (
+        <main className={collapsed ? "compact" : ""}>
+          <aside>
+            <button className="handle" onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? "Show filters" : "Show map"} <ChevronDown />
             </button>
-            {src && (
-              <>
-                <div className="filters">
-                  {current}
-                  <select
-                    aria-label="Category"
-                    value={cat}
-                    onChange={(e) => pickCat(e.target.value)}
-                  >
-                    <option value="">All categories</option>
-                    {[
-                      ...new Set([
-                        ...(cat ? [cat] : []),
-                        ...categories.map(([v]) => v),
-                      ]),
-                    ].map((v) => (
-                      <option key={v}>{v}</option>
-                    ))}
-                  </select>
+            <div ref={panel} className="scroll">
+              <button className="city" onClick={() => open("Data sources")}>
+                <div>
+                  <small>
+                    {c?.country || "Private session"} /{" "}
+                    {src?.origin || "Loading"}
+                  </small>
+                  <h1>{src?.name || "CrimeMosaic"}</h1>
                 </div>
-                {mode !== "Atlas" && (
-                  <label className="compare">
-                    Compare with{" "}
+                <ChevronDown />
+              </button>
+              {src && (
+                <>
+                  <div className="filters">
+                    {current}
                     <select
-                      aria-label="Compare with"
-                      value={previous}
-                      onChange={(e) => {
-                        invalidate();
-                        setPrior(e.target.value);
-                      }}
+                      aria-label="Category"
+                      value={cat}
+                      onChange={(e) => pickCat(e.target.value)}
                     >
-                      {!hasPrior && (
-                        <option value={previous}>Unavailable</option>
-                      )}
-                      {months
-                        .filter((m) => m !== month)
-                        .map((m) => (
-                          <option key={m} value={m}>
-                            {period(m)}
-                          </option>
-                        ))}
+                      <option value="">All categories</option>
+                      {[
+                        ...new Set([
+                          ...(cat ? [cat] : []),
+                          ...categories.map(([v]) => v),
+                        ]),
+                      ].map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
                     </select>
-                  </label>
-                )}
-                <div className="metric">
-                  <div>
-                    <small>Reported records</small>
-                    <strong>{fmt(n)}</strong>
                   </div>
-                  {hasPrior && old > 0 && (
-                    <div className="delta">
-                      <b>{change(n, old)}</b>
-                      <span>vs {period(previous)}</span>
-                    </div>
-                  )}
-                </div>
-                <p className="sub">
-                  {points.length} mapped{" "}
-                  {points.length === 1 ? "cell" : "cells"} ·{" "}
-                  {fmt(n - points.reduce((s, p) => s + p.count, 0))} records
-                  below display threshold
-                </p>
-                {mode === "Atlas" && (
-                  <>
-                    <section>
-                      <div className="line">
-                        <h2>Report categories</h2>
-                        {cat && (
-                          <button className="text" onClick={() => pickCat("")}>
-                            Clear
-                          </button>
+                  {mode !== "Atlas" && (
+                    <label className="compare">
+                      Compare with{" "}
+                      <select
+                        aria-label="Compare with"
+                        value={previous}
+                        onChange={(e) => {
+                          invalidate();
+                          setPrior(e.target.value);
+                        }}
+                      >
+                        {!hasPrior && (
+                          <option value={previous}>Unavailable</option>
                         )}
+                        {months
+                          .filter((m) => m !== month)
+                          .map((m) => (
+                            <option key={m} value={m}>
+                              {period(m)}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
+                  <div className="metric">
+                    <div>
+                      <small>Reported records</small>
+                      <strong>{fmt(n)}</strong>
+                    </div>
+                    {hasPrior && old > 0 && (
+                      <div className="delta">
+                        <b>{change(n, old)}</b>
+                        <span>vs {period(previous)}</span>
                       </div>
-                      {categories.slice(0, 5).map(([v, num]) => (
-                        <button
-                          key={v}
-                          className="cat"
-                          aria-pressed={v === cat}
-                          onClick={() => pickCat(v === cat ? "" : v)}
-                        >
-                          <span>{v}</span>
-                          <b>{fmt(num)}</b>
-                          <i
-                            style={{
-                              width: (100 * num) / categories[0][1] + "%",
-                            }}
-                          />
-                        </button>
-                      ))}
-                    </section>
-                    <section>
-                      <h2>Highest counts</h2>
-                      {points.slice(0, 5).map((p) => (
-                        <button
-                          key={key(p)}
-                          className="cell"
-                          onClick={() => {
-                            select(p);
-                            if (innerWidth < 760) setCollapsed(true);
-                          }}
-                        >
-                          <i style={{ background: shade(p.count) }} />
-                          {fmtPos(p)} <b>{fmt(p.count)}</b>
-                          <ChevronRight />
-                        </button>
-                      ))}
-                    </section>
-                  </>
-                )}
-                {mode === "Compare" && (
-                  <section>
-                    <h2>Period comparison</h2>
-                    {!hasPrior ? (
-                      <p>Choose another month to compare.</p>
-                    ) : (
-                      <>
-                        <p>
-                          {period(previous)} had <b>{fmt(old)}</b> reports. The
-                          selected period has{" "}
-                          <b>
-                            {fmt(Math.abs(n - old))}{" "}
-                            {n >= old ? "more" : "fewer"}
-                          </b>
-                          . Counts are unadjusted for month length.
-                        </p>
-                        <h3>Largest changes</h3>
-                        <p className="sub">
-                          Only cells with at least five reports in both months.
-                        </p>
-                        {list
-                          .map((p) => ({
-                            p,
-                            b: prev.find((b) => key(p) === key(b))?.count || 0,
-                          }))
-                          .filter((x) => x.b)
-                          .sort(
-                            (a, b) =>
-                              Math.abs(b.p.count - b.b) -
-                              Math.abs(a.p.count - a.b),
-                          )
-                          .slice(0, 9)
-                          .map(({ p, b }) => (
-                            <button
-                              key={key(p)}
-                              className="cell"
-                              onClick={() => {
-                                select(p);
-                                if (innerWidth < 760) setCollapsed(true);
-                              }}
-                            >
-                              {fmtPos(p)}
-                              <b>
-                                {b} → {p.count}
-                              </b>
-                            </button>
-                          ))}
-                        <p>
-                          Grey cells have no visible counterpart. Cells below
-                          threshold in the selected month are omitted.
-                        </p>
-                      </>
                     )}
-                  </section>
-                )}
-                {mode === "Cluster lab" && (
-                  <section>
-                    <h2>Spatial clustering</h2>
-                    <button
-                      className="outline full"
-                      onClick={() => open("Chicago study")}
-                    >
-                      <BookOpen />
-                      Chicago benchmark study
-                    </button>
-                    {(
-                      [
-                        ["Reports per cell", floor, 5, 100, 5, setFloor],
-                        ["Radius (m)", radius, 200, 5000, 100, setRadius],
-                        ["Minimum cells", min, 2, 15, 1, setMin],
-                        ["K-Means centres", k, 2, 12, 1, setK],
-                      ] as const
-                    ).map(([label, val, low, hi, step, set]) => (
-                      <label className="slider" key={label}>
-                        {label}
-                        <b>{val}</b>
-                        <input
-                          type="range"
-                          min={low}
-                          max={hi}
-                          step={step}
-                          value={val}
-                          onChange={(e) => {
-                            invalidate();
-                            set(+e.target.value);
-                          }}
-                        />
-                      </label>
-                    ))}
-                    <p>
-                      {canRun
-                        ? "Sends aggregate cell centres and counts for both periods to the analysis API."
-                        : "Select 2–1,200 cells and up to 1,200 comparison cells. Adjust the threshold or category."}
-                    </p>
-                    <button
-                      className="primary full"
-                      disabled={!canRun || !!busy}
-                      onClick={() => fetchData(true)}
-                    >
-                      <Scan />
-                      {busy || "Run both models"}
-                    </button>
-                    {zone && (
-                      <>
-                        <div className="switch">
-                          {(["dbscan", "kmeans"] as const).map((m) => (
+                  </div>
+                  <p className="sub">
+                    {points.length} mapped{" "}
+                    {points.length === 1 ? "cell" : "cells"} ·{" "}
+                    {fmt(n - points.reduce((s, p) => s + p.count, 0))} records
+                    below display threshold
+                  </p>
+                  {mode === "Atlas" && (
+                    <>
+                      <section>
+                        <div className="line">
+                          <h2>Report categories</h2>
+                          {cat && (
                             <button
-                              key={m}
-                              aria-pressed={model === m}
-                              onClick={() => {
-                                select(null);
-                                setModel(m);
-                              }}
+                              className="text"
+                              onClick={() => pickCat("")}
                             >
-                              {m === "dbscan" ? "DBSCAN" : "K-Means"}
+                              Clear
                             </button>
-                          ))}
+                          )}
                         </div>
-                        <p>
-                          <b>{zone.zones.length} zones</b> · {fmt(zone.noise)}{" "}
-                          unassigned reports
-                          <br />
-                          Silhouette {zone.silhouette ?? "unavailable"} ·{" "}
-                          {zone.ms} ms compute
-                        </p>
-                        <p>
-                          Rows show weighted centres and distance from the
-                          nearest matched centre in{" "}
-                          {hasPrior
-                            ? period(previous)
-                            : "an unavailable period"}
-                          . {zone.unmatched_previous} unmatched prior centres.
-                        </p>
-                        {zone.zones.map((z) => (
+                        {categories.slice(0, 5).map(([v, num]) => (
                           <button
+                            key={v}
+                            className="cat"
+                            aria-pressed={v === cat}
+                            onClick={() => pickCat(v === cat ? "" : v)}
+                          >
+                            <span>{v}</span>
+                            <b>{fmt(num)}</b>
+                            <i
+                              style={{
+                                width: (100 * num) / categories[0][1] + "%",
+                              }}
+                            />
+                          </button>
+                        ))}
+                      </section>
+                      <section>
+                        <h2>Highest counts</h2>
+                        {points.slice(0, 5).map((p) => (
+                          <button
+                            key={key(p)}
                             className="cell"
-                            key={z.id}
                             onClick={() => {
-                              select(z);
+                              select(p);
                               if (innerWidth < 760) setCollapsed(true);
                             }}
                           >
-                            <i
-                              style={{
-                                background: palette[z.id % palette.length],
-                              }}
-                            />
-                            Zone {z.id + 1} · {z.count}
-                            <b>
-                              {z.metres == null
-                                ? "No pair"
-                                : fmt(z.metres) + " m"}
-                            </b>
+                            <i style={{ background: shade(p.count) }} />
+                            {fmtPos(p)} <b>{fmt(p.count)}</b>
+                            <ChevronRight />
                           </button>
                         ))}
-                      </>
-                    )}
+                      </section>
+                    </>
+                  )}
+                  {mode === "Compare" && (
+                    <section>
+                      <h2>Period comparison</h2>
+                      {!hasPrior ? (
+                        <p>Choose another month to compare.</p>
+                      ) : (
+                        <>
+                          <p>
+                            {period(previous)} had <b>{fmt(old)}</b> reports.
+                            The selected period has{" "}
+                            <b>
+                              {fmt(Math.abs(n - old))}{" "}
+                              {n >= old ? "more" : "fewer"}
+                            </b>
+                            . Counts are unadjusted for month length.
+                          </p>
+                          <h3>Largest changes</h3>
+                          <p className="sub">
+                            Only cells with at least five reports in both
+                            months.
+                          </p>
+                          {list
+                            .map((p) => ({
+                              p,
+                              b:
+                                prev.find((b) => key(p) === key(b))?.count || 0,
+                            }))
+                            .filter((x) => x.b)
+                            .sort(
+                              (a, b) =>
+                                Math.abs(b.p.count - b.b) -
+                                Math.abs(a.p.count - a.b),
+                            )
+                            .slice(0, 9)
+                            .map(({ p, b }) => (
+                              <button
+                                key={key(p)}
+                                className="cell"
+                                onClick={() => {
+                                  select(p);
+                                  if (innerWidth < 760) setCollapsed(true);
+                                }}
+                              >
+                                {fmtPos(p)}
+                                <b>
+                                  {b} → {p.count}
+                                </b>
+                              </button>
+                            ))}
+                          <p>
+                            Grey cells have no visible counterpart. Cells below
+                            threshold in the selected month are omitted.
+                          </p>
+                        </>
+                      )}
+                    </section>
+                  )}
+                  {mode === "Cluster lab" && (
+                    <section>
+                      <h2>Spatial clustering</h2>
+                      <button
+                        className="outline full"
+                        onClick={() => open("Chicago study")}
+                      >
+                        <BookOpen />
+                        Chicago benchmark study
+                      </button>
+                      {(
+                        [
+                          ["Reports per cell", floor, 5, 100, 5, setFloor],
+                          ["Radius (m)", radius, 200, 5000, 100, setRadius],
+                          ["Minimum cells", min, 2, 15, 1, setMin],
+                          ["K-Means centres", k, 2, 12, 1, setK],
+                        ] as const
+                      ).map(([label, val, low, hi, step, set]) => (
+                        <label className="slider" key={label}>
+                          {label}
+                          <b>{val}</b>
+                          <input
+                            type="range"
+                            min={low}
+                            max={hi}
+                            step={step}
+                            value={val}
+                            onChange={(e) => {
+                              invalidate();
+                              set(+e.target.value);
+                            }}
+                          />
+                        </label>
+                      ))}
+                      <p>
+                        {canRun
+                          ? "Sends aggregate cell centres and counts for both periods to the analysis API."
+                          : "Select 2–1,200 cells and up to 1,200 comparison cells. Adjust the threshold or category."}
+                      </p>
+                      <button
+                        className="primary full"
+                        disabled={!canRun || !!busy}
+                        onClick={() => fetchData(true)}
+                      >
+                        <Scan />
+                        {busy || "Run both models"}
+                      </button>
+                      {zone && (
+                        <>
+                          <div className="switch">
+                            {(["dbscan", "kmeans"] as const).map((m) => (
+                              <button
+                                key={m}
+                                aria-pressed={model === m}
+                                onClick={() => {
+                                  select(null);
+                                  setModel(m);
+                                }}
+                              >
+                                {m === "dbscan" ? "DBSCAN" : "K-Means"}
+                              </button>
+                            ))}
+                          </div>
+                          <p>
+                            <b>{zone.zones.length} zones</b> · {fmt(zone.noise)}{" "}
+                            unassigned reports
+                            <br />
+                            Silhouette {zone.silhouette ?? "unavailable"} ·{" "}
+                            {zone.ms} ms compute
+                          </p>
+                          <p>
+                            Rows show weighted centres and distance from the
+                            nearest matched centre in{" "}
+                            {hasPrior
+                              ? period(previous)
+                              : "an unavailable period"}
+                            . {zone.unmatched_previous} unmatched prior centres.
+                          </p>
+                          {zone.zones.map((z) => (
+                            <button
+                              className="cell"
+                              key={z.id}
+                              onClick={() => {
+                                select(z);
+                                if (innerWidth < 760) setCollapsed(true);
+                              }}
+                            >
+                              <i
+                                style={{
+                                  background: palette[z.id % palette.length],
+                                }}
+                              />
+                              Zone {z.id + 1} · {z.count}
+                              <b>
+                                {z.metres == null
+                                  ? "No pair"
+                                  : fmt(z.metres) + " m"}
+                              </b>
+                            </button>
+                          ))}
+                        </>
+                      )}
+                    </section>
+                  )}
+                  {!points.length && (
+                    <p className="error">
+                      No cells meet these filters. Try a different month or
+                      category.
+                    </p>
+                  )}
+                  <section className="source">
+                    <small>Source & coverage</small>
+                    <p>
+                      {c ? (
+                        <a href={c.link} target="_blank" rel="noreferrer">
+                          {c.source} ↗
+                        </a>
+                      ) : (
+                        "Local file"
+                      )}
+                      <br />
+                      {c?.scope || "Raw file stays in this tab."}
+                    </p>
+                    <p>
+                      {fmt(data!.excluded)} excluded ·{" "}
+                      {data!.duplicates != null
+                        ? fmt(data!.duplicates) + " duplicates removed"
+                        : src.origin === "Local"
+                          ? "No deduplication"
+                          : "Geolocated rows only"}
+                      {data!.outsideYear
+                        ? " · " + fmt(data!.outsideYear) + " outside year"
+                        : ""}
+                    </p>
                   </section>
-                )}
-                {!points.length && (
-                  <p className="error">
-                    No cells meet these filters. Try a different month or
-                    category.
-                  </p>
-                )}
-                <section className="source">
-                  <small>Source & coverage</small>
-                  <p>
-                    {c ? (
-                      <a href={c.link} target="_blank" rel="noreferrer">
-                        {c.source} ↗
-                      </a>
-                    ) : (
-                      "Local file"
-                    )}
-                    <br />
-                    {c?.scope || "Raw file stays in this tab."}
-                  </p>
-                  <p>
-                    {fmt(data!.excluded)} excluded ·{" "}
-                    {data!.duplicates != null
-                      ? fmt(data!.duplicates) + " duplicates removed"
-                      : src.origin === "Local"
-                        ? "No deduplication"
-                        : "Geolocated rows only"}
-                    {data!.outsideYear
-                      ? " · " + fmt(data!.outsideYear) + " outside year"
-                      : ""}
-                  </p>
-                </section>
-              </>
-            )}
-            {!modal && alert}
-          </div>
-          <footer>
-            <button onClick={() => open("Export")} disabled={!points.length}>
-              <Download /> Export
-            </button>
-            <button onClick={() => open("Methods")}>
-              <BookOpen /> Methods
-            </button>
-          </footer>
-        </aside>
-        <article>
-          {src && (
-            <AtlasMap
-              {...{
-                city: src.city,
-                mode,
-                points,
-                previous: prevPoints,
-                selected,
-                select,
-                dark,
-                report: zone,
-                reset,
-                local: !c,
-              }}
-            />
-          )}
-          {busy && !modal && (
-            <div className="loading" role="status">
-              {busy}
-            </div>
-          )}
-          {selected && (
-            <div className="popup">
-              <button aria-label="Close selection" onClick={() => select(null)}>
-                <X />
-              </button>
-              <small>
-                {period(month)} ·{" "}
-                {"cells" in selected ? "Cluster" : "Grid centre"}
-              </small>
-              <strong>{fmt(selected.count)} reports</strong>
-              <span>{fmtPos(selected)}</span>
-              {paired && (
-                <p>
-                  {paired.count} in {period(previous)} ·{" "}
-                  {change(selected.count, paired.count)}
-                </p>
+                </>
               )}
+              {!modal && alert}
             </div>
-          )}
-          {src && (
-            <div className="timeline">
-              <button
-                aria-label={play ? "Pause" : "Play history"}
-                disabled={months.length < 2 || mode === "Cluster lab" || !!busy}
-                onClick={() => setPlay(!play)}
-              >
-                {play ? <Pause /> : <Play />}
+            <footer>
+              <button onClick={() => open("Export")} disabled={!points.length}>
+                <Download /> Export
               </button>
-              <div>
-                <small>{src.origin} · monthly</small>
-                <b>{period(month)}</b>
+              <button onClick={() => open("Methods")}>
+                <BookOpen /> Methods
+              </button>
+            </footer>
+          </aside>
+          <article>
+            {src && (
+              <AtlasMap
+                {...{
+                  city: src.city,
+                  mode,
+                  points,
+                  previous: prevPoints,
+                  selected,
+                  select,
+                  dark,
+                  report: zone,
+                  reset,
+                  local: !c,
+                }}
+              />
+            )}
+            {busy && !modal && (
+              <div className="loading" role="status">
+                {busy}
               </div>
-              <div className="bars">
-                {months.map((m, i) => (
-                  <button
-                    key={m}
-                    aria-label={"View " + period(m)}
-                    aria-pressed={month === m}
-                    title={period(m) + " · " + fmt(counts[i])}
-                    onClick={() => pickMonth(m)}
-                  >
-                    <i
-                      style={{
-                        height: Math.max(
-                          4,
-                          (26 * counts[i]) / Math.max(1, ...counts),
-                        ),
-                      }}
-                    />
-                    <span>
-                      {months.length <= 12 ? period(m).slice(0, 3) : ""}
-                    </span>
-                  </button>
-                ))}
+            )}
+            {selected && (
+              <div className="popup">
+                <button
+                  aria-label="Close selection"
+                  onClick={() => select(null)}
+                >
+                  <X />
+                </button>
+                <small>
+                  {period(month)} ·{" "}
+                  {"cells" in selected ? "Cluster" : "Grid centre"}
+                </small>
+                <strong>{fmt(selected.count)} reports</strong>
+                <span>{fmtPos(selected)}</span>
+                {paired && (
+                  <p>
+                    {paired.count} in {period(previous)} ·{" "}
+                    {change(selected.count, paired.count)}
+                  </p>
+                )}
               </div>
-            </div>
-          )}
-        </article>
-      </main>
+            )}
+            {src && (
+              <div className="timeline">
+                <button
+                  aria-label={play ? "Pause" : "Play history"}
+                  disabled={
+                    months.length < 2 || mode === "Cluster lab" || !!busy
+                  }
+                  onClick={() => setPlay(!play)}
+                >
+                  {play ? <Pause /> : <Play />}
+                </button>
+                <div>
+                  <small>{src.origin} · monthly</small>
+                  <b>{period(month)}</b>
+                </div>
+                <div className="bars">
+                  {months.map((m, i) => (
+                    <button
+                      key={m}
+                      aria-label={"View " + period(m)}
+                      aria-pressed={month === m}
+                      title={period(m) + " · " + fmt(counts[i])}
+                      onClick={() => pickMonth(m)}
+                    >
+                      <i
+                        style={{
+                          height: Math.max(
+                            4,
+                            (26 * counts[i]) / Math.max(1, ...counts),
+                          ),
+                        }}
+                      />
+                      <span>
+                        {months.length <= 12 ? period(m).slice(0, 3) : ""}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </article>
+        </main>
+      )}
       <dialog ref={dialog} onCancel={close} aria-label={modal || "Details"}>
         <div className="line">
           <h2>{modal}</h2>
@@ -857,6 +911,14 @@ function App() {
         {modal === "Data sources" && (
           <>
             <h3>Open a historical archive</h3>
+            <button className="dataset" onClick={() => travel("india")}>
+              <MapPin />
+              <div>
+                <b>India</b>
+                <span>2017 – 2022 · Annual district tables</span>
+              </div>
+              <ArrowUpRight />
+            </button>
             {(Object.keys(cities) as City[]).map((id) => (
               <button
                 key={id}
@@ -887,7 +949,7 @@ function App() {
                   value={city}
                   onChange={(e) => setCity(e.target.value as City)}
                 >
-                  {(Object.keys(cities) as City[]).map((id) => (
+                  {(["chi", "sf", "lon"] as City[]).map((id) => (
                     <option key={id} value={id}>
                       {cities[id].name}
                     </option>
@@ -1037,7 +1099,12 @@ function App() {
 
         {modal === "Methods" && (
           <>
-            <h3>How to read this map</h3>
+            <h3>How to read the city maps</h3>
+            <p>
+              Heat smooths visible counts over neighbouring cell centres.
+              Colours are relative to the selected month and category, not
+              comparable across maps. For large or dispersed imports, use Grid.
+            </p>
             <p>
               Each marker counts reported rows within a grid cell. Colours
               indicate volume. They do not estimate personal safety. Unreported
@@ -1072,6 +1139,14 @@ function App() {
               before enabling GPS for a tile-free view.
             </p>
             <h3>Sources</h3>
+            <p>
+              The globe shows archive coverage, not risk. Geography via Natural
+              Earth and{" "}
+              <a href="https://github.com/topojson/world-atlas">World Atlas</a>.
+              India uses an independent user-supplied district compilation
+              labelled NCRB, 2017–2022. See the India view for definitions.
+              Montréal and Buenos Aires are archived extracts.
+            </p>
             {Object.values(cities).map((v) => (
               <p key={v.name}>
                 <a target="_blank" rel="noreferrer" href={v.link}>

@@ -71,7 +71,7 @@ class Backend(unittest.TestCase):
         self.assertEqual((z["metres"], z["bearing"]), (1112, 0))
 
     def test_archive(self):
-        reference = {"chi": 23119, "sf": 8643, "lon": 5338}
+        reference = {"chi": 23119, "sf": 8643, "lon": 5338, "mtl": 2329, "ba": 12551}
         for city, n in reference.items():
             data = json.loads(
                 gzip.decompress(
@@ -81,6 +81,19 @@ class Backend(unittest.TestCase):
             rows = data["rows"]
             self.assertEqual(sum(t[-1] for t in rows if t[0] == "2024-06"), n)
             self.assertTrue(all(len(t) == 5 for t in rows))
+
+    def test_india_archive(self):
+        data = json.loads(
+            gzip.decompress(
+                base64.b64decode(Path("public/data/india.txt").read_bytes())
+            )
+        )
+        rows = data["rows"]
+        self.assertEqual(len(rows), 5920)
+        self.assertEqual(len(data["fields"]), 25)
+        self.assertEqual(len({r[1] for r in rows}), 36)
+        self.assertTrue(all(len(r) == 29 for r in rows))
+        self.assertEqual(sum(r[4] for r in rows if r[0] == "2022"), 29949)
 
     def test_feed(self):
         raw = b"date,latitude,longitude,primary_type\n2024-06-01,41.86,-87.67,THEFT\n2024-05-01,41.86,-87.67,X\n"

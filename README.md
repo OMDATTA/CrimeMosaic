@@ -1,8 +1,33 @@
-# CrimeMosaic
+<img src="docs/atlas.svg" width="100%" alt="CrimeMosaic — A geographic atlas by KASKr" />
 
-Explore published police records by month, compare the same grid across periods and inspect how clustering choices change the map. The crosshair follows **your device** with permission. The incident layer shows historical reports. It cannot identify an emergency in progress or tell you whether a route is safe.
+<p align="center"><a href="#meet-kaskr">Meet KASKr</a> · <a href="#field-guide">Field guide</a> · <a href="#large-files">Bring your own data</a> · <a href="#run-locally">Run locally</a> · <a href="METHODS.md">Methods</a></p>
 
-**Try Chicago.** Start in June 2024 with 23,119 geolocated records. Open **Compare** to see May’s 22,206. In **Cluster lab**, change the radius, run both models and inspect which cells DBSCAN leaves out. **Export** saves aggregate CSV, GeoJSON or JSON.
+**Where do reports concentrate, and how much of that pattern comes from the way we draw the map?** Turn the globe to Chicago, change the month and compare two ways of grouping the same records. In India, follow a category from a state total down to a registration circle.
+
+## Meet KASKr
+
+Four teammates built the original CrimeMosaic. Each took responsibility for a different part of the path from source file to map.
+
+| Contributor | Original contribution |
+| --- | --- |
+| **Ankita** · Machine learning | Designed the model architecture, trained and exported DBSCAN and K-Means models, and integrated inference with FastAPI. |
+| **Kunal** · Backend & data | Built API routes, prepared and validated incoming records, and integrated error logging and utility data. |
+| **Sreemoyee** · Interface & cartography | Designed the landing page and workspace, including how readers see clusters, shifts and trends on the map. |
+| **Krishnendu** · Security & delivery | Worked on request checks, rate limiting and anti-spoofing middleware, tested the application and configured Vercel deployments. |
+
+The current edition runs clustering directly in Python. See [how the algorithms work](METHODS.md#cluster-lab).
+
+## Field guide
+
+| Stop | Available records | Explore |
+| --- | --- | --- |
+| Chicago, USA | Jan–Jun 2024 | Compare June’s 23,119 records with May’s 22,206. Change the search radius in **Cluster lab** and see which cells DBSCAN leaves ungrouped. |
+| San Francisco, Montréal, Buenos Aires and central London | May–Jun 2024 | Switch between heat, circles and grid cells. Inspect the counts underneath a concentration before interpreting its colour. |
+| India | 2017–2022 | Select West Bengal and a category. Open a district to inspect its registration circles and change years to follow the counts. |
+
+The five city archives cover **184,241 geolocated rows**. India’s **5,920 rows** contain annual counts across 25 categories and 36 states and union territories. The globe supports worldwide navigation. Places without a connected archive show a coverage notice.
+
+**Only your GPS position updates live**, with permission. Published records are historical. Differences in reporting, geographic coverage and definitions make comparisons of personal safety unreliable.
 
 ## Large files
 
@@ -31,5 +56,3 @@ python -m uvicorn main:app --port 8000
 Open [localhost:8000](http://127.0.0.1:8000). In a second terminal, run `python -m unittest discover -s tests`. The [CI workflow](.github/workflows/verify.yml) exercises the production build in Chrome.
 
 [Sources, experiments and deployment](METHODS.md) · [Apache 2.0](LICENSE)
-
-**KASKr** — Ankita (ML), Kunal (backend and data), Sreemoyee (frontend), Krishnendu (deployment and tests).

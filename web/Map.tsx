@@ -1,3 +1,4 @@
+import { heatLayer } from "./heat";
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import {
@@ -63,7 +64,17 @@ export default function AtlasMap({
     [notice, setNotice] = useState(""),
     [layers, setLayers] = useState(false),
     [zoom, setZoom] = useState(11),
-    [style, setStyle] = useState<"circles" | "grid">("circles");
+    [preferred, setStyle] = useState<"circles" | "grid" | "heat">("circles");
+  const heatOK =
+    mode === "Atlas" &&
+    points.length > 0 &&
+    points.length <= 10000 &&
+    points.every(
+      (p) =>
+        Math.abs(p.lat - points[0].lat) <= 1 &&
+        Math.abs(p.lng - points[0].lng) <= 1,
+    );
+  const style = preferred === "heat" && !heatOK ? "circles" : preferred;
   const [position, setPosition] = useState(""),
     [accuracy, setAccuracy] = useState(0);
   const [area, setArea] = useState("");
@@ -175,20 +186,30 @@ export default function AtlasMap({
     setArea("");
     if (city) {
       const bounds: L.LatLngBoundsLiteral =
-        city === "chi"
+        city === "mtl"
           ? [
-              [41.64, -87.94],
-              [42.03, -87.52],
+              [45.39, -74.02],
+              [45.72, -73.45],
             ]
-          : city === "sf"
+          : city === "ba"
             ? [
-                [37.7, -122.52],
-                [37.82, -122.36],
+                [-34.72, -58.55],
+                [-34.5, -58.31],
               ]
-            : [
-                [51.491, -0.145],
-                [51.523, -0.094],
-              ];
+            : city === "chi"
+              ? [
+                  [41.64, -87.94],
+                  [42.03, -87.52],
+                ]
+              : city === "sf"
+                ? [
+                    [37.7, -122.52],
+                    [37.82, -122.36],
+                  ]
+                : [
+                    [51.491, -0.145],
+                    [51.523, -0.094],
+                  ];
       m.fitBounds(bounds, {
         paddingTopLeft: [18, 40],
         paddingBottomRight: [18, 82],
@@ -208,6 +229,7 @@ export default function AtlasMap({
     const items = mode === "Cluster lab" && report ? report.points : points;
     const dx = city === "lon" ? 0.005 : city === "sf" ? 0.008 : 0.013,
       dy = city === "lon" ? 0.003 : city === "sf" ? 0.006 : 0.01;
+    if (style === "heat") heatLayer(points, dx, dy, layer);
     const byCount = [...items].sort((a, b) => a.count - b.count);
     for (const p of byCount) {
       const before = old.get(key(p)),
@@ -243,6 +265,10 @@ export default function AtlasMap({
             Math.min(2, Math.pow(1.55, zoom - (city ? cities[city].zoom : 11))),
         ),
       );
+      if (style === "heat" && !active) {
+        props.opacity = 0;
+        props.fillOpacity = 0;
+      }
       const marker =
         style === "grid"
           ? L.rectangle(
@@ -373,15 +399,17 @@ export default function AtlasMap({
       />
       <div className="mapbar">
         <div className="seg">
-          {(["circles", "grid"] as const).map((s) => (
-            <button
-              key={s}
-              aria-pressed={style === s}
-              onClick={() => setStyle(s)}
-            >
-              {s === "grid" ? "Grid" : "Circles"}
-            </button>
-          ))}
+          {(["circles", "grid", "heat"] as const)
+            .filter((s) => s !== "heat" || heatOK)
+            .map((s) => (
+              <button
+                key={s}
+                aria-pressed={style === s}
+                onClick={() => setStyle(s)}
+              >
+                {s === "grid" ? "Grid" : s === "heat" ? "Heat" : "Circles"}
+              </button>
+            ))}
         </div>
         <button
           className="square"
@@ -477,36 +505,52 @@ export default function AtlasMap({
         </div>
       )}
       <div className="legend">
-        <b>
-          {mode === "Compare"
-            ? "Count change"
-            : mode === "Cluster lab" && report
-              ? "Cluster ID · grey = noise"
-              : "Reports per cell"}
-        </b>
-        <div>
-          {mode === "Compare" ? (
-            ["Fewer", "Same", "More", "No pair"].map((v, i) => (
-              <span key={v}>
-                <i
-                  style={{
-                    background: ["#037e8a", "#7555af", "#c43c4e", "#8c98a2"][i],
-                  }}
-                />
-                {v}
-              </span>
-            ))
-          ) : mode === "Cluster lab" && report ? (
-            <span>{report.zones.length} zones · numbered centres</span>
-          ) : (
-            classes.map((v, i) => (
-              <span key={v}>
-                <i style={{ background: colors[i] }} />
-                {v}
-              </span>
-            ))
-          )}
-        </div>
+        {style === "heat" ? (
+          <>
+            <b>Relative intensity · smoothed</b>
+            <div>
+              Low <span className="ramp" /> Peak
+            </div>
+          </>
+        ) : (
+          <>
+            <b>
+              {mode === "Compare"
+                ? "Count change"
+                : mode === "Cluster lab" && report
+                  ? "Cluster ID · grey = noise"
+                  : "Reports per cell"}
+            </b>
+            <div>
+              {mode === "Compare" ? (
+                ["Fewer", "Same", "More", "No pair"].map((v, i) => (
+                  <span key={v}>
+                    <i
+                      style={{
+                        background: [
+                          "#037e8a",
+                          "#7555af",
+                          "#c43c4e",
+                          "#8c98a2",
+                        ][i],
+                      }}
+                    />
+                    {v}
+                  </span>
+                ))
+              ) : mode === "Cluster lab" && report ? (
+                <span>{report.zones.length} zones · numbered centres</span>
+              ) : (
+                classes.map((v, i) => (
+                  <span key={v}>
+                    <i style={{ background: colors[i] }} />
+                    {v}
+                  </span>
+                ))
+              )}
+            </div>
+          </>
+        )}
       </div>
       {failed && <div className="offline">Basemap offline · grid only</div>}
       <div className="coords">
