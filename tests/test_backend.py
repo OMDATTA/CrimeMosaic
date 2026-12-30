@@ -1,0 +1,109 @@
+import base64
+import gzip
+import json
+import unittest
+import zipfile
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import AsyncMock, patch
+
+import httpx
+from fastapi.testclient import TestClient
+
+from api.index import app
+from mosaic.analysis import Analysis, analyze
+from mosaic.sources import url
+from scripts.prepare import prepare
+
+client = TestClient(app)
+
+
+class Backend(unittest.TestCase):
+    def test_health(self):
+        for path in ("health", "ready"):
+            self.assertEqual(
+                client.get("/api/v1/" + path).json()["service"], "CrimeMosaic"
+            )
+
+    def test_limits(self):
+        for row in [
+            {"lat": 121, "lng": 20, "count": 5},
+            {"lat": 10, "lng": 256, "count": 5},
+            {"lat": 45, "lng": 10, "count": 1},
+        ]:
+            self.assertEqual(
+                client.post("/api/v1/analyze", json={"current": [row]}).status_code, 422
+            )
+        self.assertEqual(
+            client.post(
+                "/api/v1/analyze",
+                content=b"0" * 300001,
+                headers={"content-type": "application/json"},
+            ).status_code,
+            413,
+        )
+        self.assertEqual(
+            client.post("/api/v1/analyze", content="hello").status_code, 415
+        )
+
+    def test_clusters(self):
+        pts = [
+            {"lat": 41.8 + j * 0.001, "lng": -87.8 + i * 0.035, "count": 5}
+            for i in range(6)
+            for j in range(4)
+        ]
+        data = Analysis(current=pts, previous=pts, radius=500, k=6)
+        result = analyze(data)
+        for r in result.values():
+            self.assertEqual(len(r["zones"]), 6)
+            self.assertEqual(sum(z["count"] for z in r["zones"]) + r["noise"], 120)
+            self.assertTrue(all(z["metres"] == 0 for z in r["zones"]))
+        isolated = pts + [{"lat": 42, "lng": -87.6, "count": 7}]
+        r = analyze(Analysis(current=isolated, radius=500))["dbscan"]
+        self.assertEqual(len(r["zones"]), 6)
+        self.assertEqual(r["noise"], 7)
+
+    def test_bearing(self):
+        row = {"lat": 41, "lng": -87, "count": 9}
+        z = analyze(Analysis(current=[dict(row, lat=41.01)], previous=[row]))["kmeans"][
+            "zones"
+        ][0]
+        self.assertEqual((z["metres"], z["bearing"]), (1112, 0))
+
+    def test_archive(self):
+        reference = {"chi": 23119, "sf": 8643, "lon": 5338}
+        for city, n in reference.items():
+            data = json.loads(
+                gzip.decompress(
+                    base64.b64decode(Path("public/data/" + city + ".txt").read_bytes())
+                )
+            )
+            rows = data["rows"]
+            self.assertEqual(sum(t[-1] for t in rows if t[0] == "2024-06"), n)
+            self.assertTrue(all(len(t) == 5 for t in rows))
+
+    def test_feed(self):
+        raw = b"date,latitude,longitude,primary_type\n2024-06-01,41.86,-87.67,THEFT\n2024-05-01,41.86,-87.67,X\n"
+        good = httpx.Response(
+            200, request=httpx.Request("GET", url("chi", "2024-06")), content=raw
+        )
+        with patch("httpx.AsyncClient.get", new=AsyncMock(return_value=good)) as mock:
+            r = client.get("/api/v1/month/chi/2024-06")
+            self.assertEqual(r.json()["excluded"], 1)
+            self.assertEqual(len(r.json()["rows"]), 1)
+            mock.side_effect = httpx.ReadTimeout("timeout")
+            self.assertEqual(client.get("/api/v1/month/chi/2024-06").status_code, 502)
+            self.assertEqual(client.get("/api/v1/month/bad/2024-06").status_code, 422)
+
+    def test_converter(self):
+        with TemporaryDirectory() as d:
+            path = Path(d)
+            raw = "ID,Date,Latitude,Longitude,Primary Type\n1,01/15/2024 05:02:00 PM,41.8,-87.6,THEFT\n2,bad,90,300,X\n"
+            (path / "part.csv").write_text(raw)
+            with zipfile.ZipFile(path / "data.zip", "w") as z:
+                z.writestr("next.csv", raw)
+            prepare([path / "part.csv", path / "data.zip"], path / "result", 2024)
+            result = json.loads((path / "result.json").read_text())
+            self.assertEqual(
+                [result[k] for k in ("selected", "duplicates", "excluded")], [1, 1, 2]
+            )

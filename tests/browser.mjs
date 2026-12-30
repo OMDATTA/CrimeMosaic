@@ -1,0 +1,107 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+try {
+  const p = await browser.newPage({
+    viewport: { width: 1440, height: 920 },
+    geolocation: { latitude: 41.89, longitude: -87.63, accuracy: 12 },
+    permissions: ["geolocation"],
+    ignoreHTTPSErrors: true,
+  });
+  const errors = [];
+  p.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.log(e.message);
+  });
+  p.on("console", (e) => {
+    if (e.type() === "error" && !e.text().includes("Failed to load"))
+      console.log(e.text().slice(0, 75));
+  });
+  const click = (s) => p.getByRole("button", { name: s, exact: true }).click();
+  const body = () => p.locator("body").innerText();
+  async function shot(name) {
+    if (process.env.PREVIEW)
+      await p.screenshot({ path: "/tmp/cm-" + name + ".jpg", quality: 85 });
+  }
+  if (!process.env.PREVIEW)
+    await p.route("https://*.basemaps.cartocdn.com/**", (r) => r.abort());
+  await p.goto("http://127.0.0.1:8000/", { waitUntil: "domcontentloaded" });
+  await p.getByText("23,119", { exact: true }).waitFor();
+  await p.waitForTimeout(1900);
+  console.log((await body()).slice(0, 330));
+  await shot("atlas");
+  await click("Grid");
+  await click("Circles");
+  await click("Follow my live location");
+  await p.getByText(/GPS ±12/).waitFor();
+  await click("Fit study area");
+  await click("Compare");
+  assert.match(await body(), /22,206/);
+  await click("Cluster lab");
+  await click("Chicago benchmark study");
+  assert.match(await body(), /HDBSCAN/);
+  await click("Close dialog");
+  await click("Run both models");
+  await p
+    .getByText(/Silhouette/)
+    .first()
+    .waitFor();
+  await click("K-Means");
+  await shot("clusters");
+  await click("Export");
+  const pending = p.waitForEvent("download");
+  await p.locator("dialog .dataset").nth(2).click();
+  const dl = await pending;
+  const json = JSON.parse(
+    (await import("node:fs")).readFileSync(await dl.path(), "utf8"),
+  );
+  assert.equal(json.report.kmeans.zones.length, 5);
+  assert.equal(json.report.kmeans.noise, 0);
+  assert.equal(
+    json.report.dbscan.noise +
+      json.report.dbscan.zones.reduce((a, z) => a + z.count, 0),
+    json.points.reduce((a, z) => a + z.count, 0),
+  );
+  await click("Close dialog");
+  await click("Data sources");
+  await p.getByRole("button", { name: /Central London/ }).click();
+  await p.getByText("5,338", { exact: true }).waitFor();
+  await click("Data sources");
+  await p.getByRole("button", { name: /San Francisco/ }).click();
+  await p.getByText("8,643", { exact: true }).waitFor();
+  await click("Toggle theme");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForTimeout(750);
+  await shot("mobile");
+  assert.equal(
+    await p.evaluate(() => document.documentElement.scrollWidth),
+    390,
+  );
+  await p.locator(".actions button").last().click();
+  const file = p.locator("input[type=file]");
+  await file.setInputFiles({
+    name: "demo.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Date,Latitude,Longitude,Primary Type,Description\n" +
+        '05/12/2024 10:15:00 PM,41.878,-87.629,THEFT,"one, two"\n'.repeat(6) +
+        "2024-05-01,121,256,T,Test\n",
+    ),
+  });
+  await p.getByText("My dataset", { exact: true }).waitFor();
+  assert.match(await body(), /1 excluded/);
+  assert.match(await body(), /1 mapped cells?/);
+  if (process.env.BIG) {
+    await p.locator(".actions button").last().click();
+    await file.setInputFiles(process.env.BIG);
+    await p
+      .locator(".metric")
+      .getByText("182,600", { exact: true })
+      .waitFor({ timeout: 300000 });
+    console.log("Large CSV verified");
+  }
+  assert.deepEqual(errors, []);
+  console.log("Browser workflow OK");
+} finally {
+  await browser.close();
+}

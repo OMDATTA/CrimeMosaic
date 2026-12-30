@@ -1,0 +1,1142 @@
+import { useState, useRef, useEffect, useMemo } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  MapPinned,
+  ChartNoAxesCombined,
+  Scan,
+  Database,
+  Upload,
+  Download,
+  Sun,
+  Moon,
+  Info,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronRight,
+  Play,
+  Pause,
+  X,
+  LocateFixed,
+  Search,
+  BookOpen,
+  ArrowRight,
+  RefreshCw,
+  Check,
+  Layers,
+  MapPin,
+  FolderOpen,
+  Globe2,
+  FileDown,
+} from "lucide-react";
+import "leaflet/dist/leaflet.css";
+import "@fontsource/ibm-plex-sans/latin-400.css";
+import "@fontsource/ibm-plex-sans/latin-500.css";
+import "@fontsource/ibm-plex-sans/latin-600.css";
+import "@fontsource/ibm-plex-sans/latin-700.css";
+import "./style.css";
+import study from "./study.json";
+import AtlasMap, { shade, palette } from "./Map";
+import {
+  Data,
+  Report,
+  City,
+  Cell,
+  archive,
+  cities,
+  grid,
+  change,
+  key,
+  period,
+  fmt,
+  offset,
+  save,
+} from "./data";
+const repo = "https://github.com/OMDATTA/CrimeMosaic";
+const modes = ["Atlas", "Compare", "Cluster lab"];
+const fmtPos = (c: Cell) => c.lat.toFixed(3) + " / " + c.lng.toFixed(3);
+type Source = { data: Data; city: City | null; name: string; origin: string };
+const total = (d: Data, m: string, c: string) =>
+  d.rows.reduce(
+    (n, [s, , , cat, k]) => (s === m && (!c || c === cat) ? n + k : n),
+    0,
+  );
+function App() {
+  const panel = useRef<HTMLDivElement>(null);
+  const [src, setSrc] = useState<Source | null>(null),
+    [month, setMonth] = useState(""),
+    [cat, setCat] = useState(""),
+    [mode, setMode] = useState("Atlas"),
+    [modal, setModal] = useState(""),
+    [err, setErr] = useState(""),
+    [busy, setBusy] = useState(""),
+    [selected, select] = useState<Cell | null>(null),
+    [reset, bump] = useState(0),
+    [dark, setDark] = useState(localStorage.getItem("cm-theme") === "dark");
+  const [play, setPlay] = useState(false),
+    [prior, setPrior] = useState(""),
+    [min, setMin] = useState(4),
+    [radius, setRadius] = useState(1600),
+    [k, setK] = useState(5),
+    [floor, setFloor] = useState(35),
+    [model, setModel] = useState<"dbscan" | "kmeans">("dbscan"),
+    [report, setReport] = useState<Report | null>(null);
+  const [city, setCity] = useState<City>("chi"),
+    [target, setTarget] = useState(
+      offset(new Date().toISOString().slice(0, 7), -2),
+    ),
+    [year, setYear] = useState(""),
+    [collapsed, setCollapsed] = useState(false);
+  const worker = useRef<Worker | null>(null),
+    request = useRef<AbortController | null>(null),
+    epoch = useRef(0);
+  useEffect(() => {
+    panel.current?.scrollTo(0, 0);
+  }, [mode, reset]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const data = src?.data,
+    c = src?.city ? cities[src.city] : null;
+  const months = useMemo(
+    () => [...new Set(data?.rows.map((r) => r[0]))].sort(),
+    [data],
+  );
+  const previous = month ? prior || offset(month, -1) : "";
+  const hasPrior = months.includes(previous);
+  const list = useMemo(
+    () => (data ? grid(data, month, cat) : []),
+    [data, month, cat],
+  );
+  const prev = useMemo(
+    () => (data && hasPrior ? grid(data, previous, cat) : []),
+    [data, previous, cat, hasPrior],
+  );
+  const counts = useMemo(
+    () => months.map((m) => total(data!, m, cat)),
+    [data, months, cat],
+  );
+  const n = counts[months.indexOf(month)] || 0,
+    old = counts[months.indexOf(previous)] || 0;
+  const categories = useMemo(() => {
+    const vals = new Map<string, number>();
+    for (const [m, , , label, v] of data?.rows || [])
+      if (m === month) vals.set(label, (vals.get(label) || 0) + v);
+    return [...vals].sort((a, b) => b[1] - a[1]);
+  }, [data, month]);
+  const points = useMemo(
+    () =>
+      mode === "Cluster lab" ? list.filter((p) => p.count >= floor) : list,
+    [mode, list, floor],
+  );
+  const prevPoints = useMemo(
+    () =>
+      mode === "Cluster lab" ? prev.filter((p) => p.count >= floor) : prev,
+    [mode, prev, floor],
+  );
+  const paired = prev.find((p) => selected && key(p) === key(selected));
+  const zone = report?.[model];
+  function cancel() {
+    epoch.current++;
+    worker.current?.terminate();
+    worker.current = null;
+    request.current?.abort();
+    setBusy("");
+  }
+  function invalidate() {
+    cancel();
+    setReport(null);
+    setErr("");
+    select(null);
+    setPlay(false);
+  }
+  function close() {
+    cancel();
+    setModal("");
+    setErr("");
+  }
+  function open(name: string) {
+    cancel();
+    setPlay(false);
+    setErr("");
+    setModal(name);
+  }
+  function install(s: Source) {
+    invalidate();
+    setSrc(s);
+    setMonth(
+      s.data.rows
+        .map((r) => r[0])
+        .sort()
+        .at(-1)!,
+    );
+    setCat("");
+    setMode("Atlas");
+    setPrior("");
+    setModal("");
+    bump((v) => v + 1);
+    setCollapsed(false);
+  }
+  async function sample(id: City) {
+    invalidate();
+    const ticket = epoch.current;
+    setBusy("Opening archive…");
+    try {
+      const d = await archive(id);
+      if (ticket === epoch.current) {
+        setCity(id);
+        install({
+          data: d,
+          city: id,
+          name: cities[id].name,
+          origin: "Archive",
+        });
+      }
+    } catch {
+      if (ticket === epoch.current) {
+        setErr("Archive unavailable. Retry or import your own file.");
+        setBusy("");
+      }
+    }
+  }
+  useEffect(() => {
+    sample("chi");
+    return cancel;
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.setItem("cm-theme", dark ? "dark" : "light");
+  }, [dark]);
+  useEffect(() => {
+    if (modal) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [modal]);
+  useEffect(() => {
+    if (!play) return;
+    const timer = setInterval(() => {
+      setReport(null);
+      select(null);
+      setPrior("");
+      setMonth((m) => months[(months.indexOf(m) + 1) % months.length]);
+    }, 1700);
+    return () => clearInterval(timer);
+  }, [play, months]);
+  function importFile(file?: File) {
+    if (!file) return;
+    invalidate();
+    setBusy("Reading file…");
+    const w = (worker.current = new Worker(
+      new URL("./import.ts", import.meta.url),
+      { type: "module" },
+    ));
+    w.onmessage = ({ data: msg }) => {
+      if (worker.current !== w) return;
+      if (msg.progress != null) setBusy("Reading " + msg.progress + "%");
+      else if (msg.error) {
+        cancel();
+        setErr(msg.error);
+      } else
+        install({
+          data: msg.data,
+          city: null,
+          name: "My dataset",
+          origin: "Local",
+        });
+    };
+    w.onerror = () => {
+      cancel();
+      setErr("File reader stopped. Use the converter for large datasets.");
+    };
+    w.postMessage({ file, year });
+  }
+  async function fetchData(analysis = false) {
+    invalidate();
+    const ticket = epoch.current,
+      ctrl = (request.current = new AbortController());
+    setBusy(analysis ? "Comparing models…" : "Checking published records…");
+    const timer = setTimeout(() => ctrl.abort(), 30000);
+    async function get(url: string, body?: string) {
+      const res = await fetch("/api/v1/" + url, {
+        signal: ctrl.signal,
+        ...(body
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body,
+            }
+          : {}),
+      });
+      if (!res.headers.get("content-type")?.includes("application/json"))
+        throw Error(
+          "Analysis service unavailable. The local atlas still works.",
+        );
+      const d = await res.json();
+      if (!res.ok) throw Error(d.detail || "Request failed");
+      return d;
+    }
+    try {
+      if (analysis) {
+        const result = await get(
+          "analyze",
+          JSON.stringify({
+            current: points,
+            previous: prevPoints,
+            radius,
+            minimum: min,
+            k,
+          }),
+        );
+        if (epoch.current === ticket) setReport(result);
+      } else {
+        const [a, b] = await Promise.all(
+          [offset(target, -1), target].map((m) =>
+            get("month/" + city + "/" + m),
+          ),
+        );
+        if (ticket === epoch.current)
+          install({
+            city,
+            name: cities[city].name,
+            origin: "Published",
+            data: {
+              ...b,
+              excluded: a.excluded + b.excluded,
+              rows: a.rows.concat(b.rows),
+            },
+          });
+      }
+    } catch (e) {
+      if (ticket === epoch.current)
+        setErr(
+          ctrl.signal.aborted
+            ? "Request timed out. Try the archive."
+            : (e as Error).message,
+        );
+    } finally {
+      clearTimeout(timer);
+      if (ticket === epoch.current) setBusy("");
+    }
+  }
+  function pickMonth(v: string) {
+    invalidate();
+    setPrior("");
+    setMonth(v);
+  }
+  function pickCat(v: string) {
+    invalidate();
+    setCat(v);
+  }
+  function download(kind: string) {
+    const base = "crimemosaic-" + month;
+    const metadata = {
+      source: c?.link || "Local",
+      origin: src?.origin,
+      month,
+      previous: hasPrior ? previous : null,
+      category: cat || "All",
+      grid: [data?.dy, data?.dx],
+      reports: n,
+      displayThreshold: mode === "Cluster lab" ? floor : 5,
+      scope: c?.scope,
+      units: "reported rows per grid cell",
+      parameters: report ? { radius, minimum: min, k } : null,
+    };
+    if (kind === "JSON")
+      save(
+        base + ".json",
+        JSON.stringify({ metadata, points, report }, null, 2),
+      );
+    if (kind === "GeoJSON")
+      save(
+        base + ".geojson",
+        JSON.stringify({
+          type: "FeatureCollection",
+          metadata,
+          features: points.map((p) => ({
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [p.lng, p.lat] },
+            properties: { count: p.count },
+          })),
+        }),
+      );
+    if (kind === "CSV")
+      save(
+        base + ".csv",
+        [
+          "month,center_lat,center_lng,report_count",
+          ...points.map((p) => [month, p.lat, p.lng, p.count].join(",")),
+        ].join("\n"),
+      );
+    if (kind === "Print") {
+      close();
+      setCollapsed(false);
+      setTimeout(() => window.print(), 150);
+    }
+  }
+  const canRun =
+    points.length >= 2 && points.length <= 1200 && prevPoints.length <= 1200;
+  const alert = err && (
+    <p role="alert" className="error">
+      {err}
+    </p>
+  );
+  const current = (
+    <select
+      aria-label="Month"
+      value={month}
+      onChange={(e) => pickMonth(e.target.value)}
+    >
+      {months.map((m) => (
+        <option key={m} value={m}>
+          {period(m)}
+        </option>
+      ))}
+    </select>
+  );
+  return (
+    <>
+      <header>
+        <div className="brand">
+          <img src="/mark.svg" alt="" />
+          CrimeMosaic
+        </div>
+        <nav>
+          {modes.map((v, i) => {
+            const Icon = [MapPinned, ChartNoAxesCombined, Scan][i];
+            return (
+              <button
+                key={v}
+                aria-pressed={mode === v}
+                onClick={() => {
+                  if (v !== mode) {
+                    invalidate();
+                    setMode(v);
+                  }
+                  setCollapsed(false);
+                }}
+              >
+                <Icon />
+                {v}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="actions">
+          <button
+            aria-label="About this atlas"
+            title="Methods and sources"
+            onClick={() => open("Methods")}
+          >
+            <Info />
+          </button>
+          <button aria-label="Toggle theme" onClick={() => setDark(!dark)}>
+            {dark ? <Sun /> : <Moon />}
+          </button>
+          <button
+            className="primary"
+            aria-label="Data sources"
+            onClick={() => open("Data sources")}
+          >
+            <Database />
+            <span>Data sources</span>
+          </button>
+        </div>
+      </header>
+      <main className={collapsed ? "compact" : ""}>
+        <aside>
+          <button className="handle" onClick={() => setCollapsed(!collapsed)}>
+            {collapsed ? "Show filters" : "Show map"} <ChevronDown />
+          </button>
+          <div ref={panel} className="scroll">
+            <button className="city" onClick={() => open("Data sources")}>
+              <div>
+                <small>
+                  {c?.country || "Private session"} / {src?.origin || "Loading"}
+                </small>
+                <h1>{src?.name || "CrimeMosaic"}</h1>
+              </div>
+              <ChevronDown />
+            </button>
+            {src && (
+              <>
+                <div className="filters">
+                  {current}
+                  <select
+                    aria-label="Category"
+                    value={cat}
+                    onChange={(e) => pickCat(e.target.value)}
+                  >
+                    <option value="">All categories</option>
+                    {[
+                      ...new Set([
+                        ...(cat ? [cat] : []),
+                        ...categories.map(([v]) => v),
+                      ]),
+                    ].map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                </div>
+                {mode !== "Atlas" && (
+                  <label className="compare">
+                    Compare with{" "}
+                    <select
+                      aria-label="Compare with"
+                      value={previous}
+                      onChange={(e) => {
+                        invalidate();
+                        setPrior(e.target.value);
+                      }}
+                    >
+                      {!hasPrior && (
+                        <option value={previous}>Unavailable</option>
+                      )}
+                      {months
+                        .filter((m) => m !== month)
+                        .map((m) => (
+                          <option key={m} value={m}>
+                            {period(m)}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+                <div className="metric">
+                  <div>
+                    <small>Reported records</small>
+                    <strong>{fmt(n)}</strong>
+                  </div>
+                  {hasPrior && old > 0 && (
+                    <div className="delta">
+                      <b>{change(n, old)}</b>
+                      <span>vs {period(previous)}</span>
+                    </div>
+                  )}
+                </div>
+                <p className="sub">
+                  {points.length} mapped{" "}
+                  {points.length === 1 ? "cell" : "cells"} ·{" "}
+                  {fmt(n - points.reduce((s, p) => s + p.count, 0))} records
+                  below display threshold
+                </p>
+                {mode === "Atlas" && (
+                  <>
+                    <section>
+                      <div className="line">
+                        <h2>Report categories</h2>
+                        {cat && (
+                          <button className="text" onClick={() => pickCat("")}>
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                      {categories.slice(0, 5).map(([v, num]) => (
+                        <button
+                          key={v}
+                          className="cat"
+                          aria-pressed={v === cat}
+                          onClick={() => pickCat(v === cat ? "" : v)}
+                        >
+                          <span>{v}</span>
+                          <b>{fmt(num)}</b>
+                          <i
+                            style={{
+                              width: (100 * num) / categories[0][1] + "%",
+                            }}
+                          />
+                        </button>
+                      ))}
+                    </section>
+                    <section>
+                      <h2>Highest counts</h2>
+                      {points.slice(0, 5).map((p) => (
+                        <button
+                          key={key(p)}
+                          className="cell"
+                          onClick={() => {
+                            select(p);
+                            if (innerWidth < 760) setCollapsed(true);
+                          }}
+                        >
+                          <i style={{ background: shade(p.count) }} />
+                          {fmtPos(p)} <b>{fmt(p.count)}</b>
+                          <ChevronRight />
+                        </button>
+                      ))}
+                    </section>
+                  </>
+                )}
+                {mode === "Compare" && (
+                  <section>
+                    <h2>Period comparison</h2>
+                    {!hasPrior ? (
+                      <p>Choose another month to compare.</p>
+                    ) : (
+                      <>
+                        <p>
+                          {period(previous)} had <b>{fmt(old)}</b> reports. The
+                          selected period has{" "}
+                          <b>
+                            {fmt(Math.abs(n - old))}{" "}
+                            {n >= old ? "more" : "fewer"}
+                          </b>
+                          . Counts are unadjusted for month length.
+                        </p>
+                        <h3>Largest changes</h3>
+                        <p className="sub">
+                          Only cells with at least five reports in both months.
+                        </p>
+                        {list
+                          .map((p) => ({
+                            p,
+                            b: prev.find((b) => key(p) === key(b))?.count || 0,
+                          }))
+                          .filter((x) => x.b)
+                          .sort(
+                            (a, b) =>
+                              Math.abs(b.p.count - b.b) -
+                              Math.abs(a.p.count - a.b),
+                          )
+                          .slice(0, 9)
+                          .map(({ p, b }) => (
+                            <button
+                              key={key(p)}
+                              className="cell"
+                              onClick={() => {
+                                select(p);
+                                if (innerWidth < 760) setCollapsed(true);
+                              }}
+                            >
+                              {fmtPos(p)}
+                              <b>
+                                {b} → {p.count}
+                              </b>
+                            </button>
+                          ))}
+                        <p>
+                          Grey cells have no visible counterpart. Cells below
+                          threshold in the selected month are omitted.
+                        </p>
+                      </>
+                    )}
+                  </section>
+                )}
+                {mode === "Cluster lab" && (
+                  <section>
+                    <h2>Spatial clustering</h2>
+                    <button
+                      className="outline full"
+                      onClick={() => open("Chicago study")}
+                    >
+                      <BookOpen />
+                      Chicago benchmark study
+                    </button>
+                    {(
+                      [
+                        ["Reports per cell", floor, 5, 100, 5, setFloor],
+                        ["Radius (m)", radius, 200, 5000, 100, setRadius],
+                        ["Minimum cells", min, 2, 15, 1, setMin],
+                        ["K-Means centres", k, 2, 12, 1, setK],
+                      ] as const
+                    ).map(([label, val, low, hi, step, set]) => (
+                      <label className="slider" key={label}>
+                        {label}
+                        <b>{val}</b>
+                        <input
+                          type="range"
+                          min={low}
+                          max={hi}
+                          step={step}
+                          value={val}
+                          onChange={(e) => {
+                            invalidate();
+                            set(+e.target.value);
+                          }}
+                        />
+                      </label>
+                    ))}
+                    <p>
+                      {canRun
+                        ? "Sends aggregate cell centres and counts for both periods to the analysis API."
+                        : "Select 2–1,200 cells and up to 1,200 comparison cells. Adjust the threshold or category."}
+                    </p>
+                    <button
+                      className="primary full"
+                      disabled={!canRun || !!busy}
+                      onClick={() => fetchData(true)}
+                    >
+                      <Scan />
+                      {busy || "Run both models"}
+                    </button>
+                    {zone && (
+                      <>
+                        <div className="switch">
+                          {(["dbscan", "kmeans"] as const).map((m) => (
+                            <button
+                              key={m}
+                              aria-pressed={model === m}
+                              onClick={() => {
+                                select(null);
+                                setModel(m);
+                              }}
+                            >
+                              {m === "dbscan" ? "DBSCAN" : "K-Means"}
+                            </button>
+                          ))}
+                        </div>
+                        <p>
+                          <b>{zone.zones.length} zones</b> · {fmt(zone.noise)}{" "}
+                          unassigned reports
+                          <br />
+                          Silhouette {zone.silhouette ?? "unavailable"} ·{" "}
+                          {zone.ms} ms compute
+                        </p>
+                        <p>
+                          Rows show weighted centres and distance from the
+                          nearest matched centre in{" "}
+                          {hasPrior
+                            ? period(previous)
+                            : "an unavailable period"}
+                          . {zone.unmatched_previous} unmatched prior centres.
+                        </p>
+                        {zone.zones.map((z) => (
+                          <button
+                            className="cell"
+                            key={z.id}
+                            onClick={() => {
+                              select(z);
+                              if (innerWidth < 760) setCollapsed(true);
+                            }}
+                          >
+                            <i
+                              style={{
+                                background: palette[z.id % palette.length],
+                              }}
+                            />
+                            Zone {z.id + 1} · {z.count}
+                            <b>
+                              {z.metres == null
+                                ? "No pair"
+                                : fmt(z.metres) + " m"}
+                            </b>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </section>
+                )}
+                {!points.length && (
+                  <p className="error">
+                    No cells meet these filters. Try a different month or
+                    category.
+                  </p>
+                )}
+                <section className="source">
+                  <small>Source & coverage</small>
+                  <p>
+                    {c ? (
+                      <a href={c.link} target="_blank" rel="noreferrer">
+                        {c.source} ↗
+                      </a>
+                    ) : (
+                      "Local file"
+                    )}
+                    <br />
+                    {c?.scope || "Raw file stays in this tab."}
+                  </p>
+                  <p>
+                    {fmt(data!.excluded)} excluded ·{" "}
+                    {data!.duplicates != null
+                      ? fmt(data!.duplicates) + " duplicates removed"
+                      : src.origin === "Local"
+                        ? "No deduplication"
+                        : "Geolocated rows only"}
+                    {data!.outsideYear
+                      ? " · " + fmt(data!.outsideYear) + " outside year"
+                      : ""}
+                  </p>
+                </section>
+              </>
+            )}
+            {!modal && alert}
+          </div>
+          <footer>
+            <button onClick={() => open("Export")} disabled={!points.length}>
+              <Download /> Export
+            </button>
+            <button onClick={() => open("Methods")}>
+              <BookOpen /> Methods
+            </button>
+          </footer>
+        </aside>
+        <article>
+          {src && (
+            <AtlasMap
+              {...{
+                city: src.city,
+                mode,
+                points,
+                previous: prevPoints,
+                selected,
+                select,
+                dark,
+                report: zone,
+                reset,
+                local: !c,
+              }}
+            />
+          )}
+          {busy && !modal && (
+            <div className="loading" role="status">
+              {busy}
+            </div>
+          )}
+          {selected && (
+            <div className="popup">
+              <button aria-label="Close selection" onClick={() => select(null)}>
+                <X />
+              </button>
+              <small>
+                {period(month)} ·{" "}
+                {"cells" in selected ? "Cluster" : "Grid centre"}
+              </small>
+              <strong>{fmt(selected.count)} reports</strong>
+              <span>{fmtPos(selected)}</span>
+              {paired && (
+                <p>
+                  {paired.count} in {period(previous)} ·{" "}
+                  {change(selected.count, paired.count)}
+                </p>
+              )}
+            </div>
+          )}
+          {src && (
+            <div className="timeline">
+              <button
+                aria-label={play ? "Pause" : "Play history"}
+                disabled={months.length < 2 || mode === "Cluster lab" || !!busy}
+                onClick={() => setPlay(!play)}
+              >
+                {play ? <Pause /> : <Play />}
+              </button>
+              <div>
+                <small>{src.origin} · monthly</small>
+                <b>{period(month)}</b>
+              </div>
+              <div className="bars">
+                {months.map((m, i) => (
+                  <button
+                    key={m}
+                    aria-label={"View " + period(m)}
+                    aria-pressed={month === m}
+                    title={period(m) + " · " + fmt(counts[i])}
+                    onClick={() => pickMonth(m)}
+                  >
+                    <i
+                      style={{
+                        height: Math.max(
+                          4,
+                          (26 * counts[i]) / Math.max(1, ...counts),
+                        ),
+                      }}
+                    />
+                    <span>
+                      {months.length <= 12 ? period(m).slice(0, 3) : ""}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </article>
+      </main>
+      <dialog ref={dialog} onCancel={close} aria-label={modal || "Details"}>
+        <div className="line">
+          <h2>{modal}</h2>
+          <button onClick={close} aria-label="Close dialog">
+            <X />
+          </button>
+        </div>
+        {modal === "Data sources" && (
+          <>
+            <h3>Open a historical archive</h3>
+            {(Object.keys(cities) as City[]).map((id) => (
+              <button
+                key={id}
+                className="dataset"
+                disabled={!!busy}
+                onClick={() => sample(id)}
+              >
+                <MapPin />
+                <div>
+                  <b>{cities[id].name}</b>
+                  <span>
+                    {id === "chi" ? "Jan – Jun 2024" : "May – Jun 2024"} ·{" "}
+                    {cities[id].country}
+                  </span>
+                </div>
+                <ArrowUpRight />
+              </button>
+            ))}
+            <section>
+              <h3>Check a public release</h3>
+              <p>
+                Request two adjacent months from the publisher. Releases lag and
+                may be incomplete. GPS tracks your device only.
+              </p>
+              <div className="filters">
+                <select
+                  aria-label="Publisher"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value as City)}
+                >
+                  {(Object.keys(cities) as City[]).map((id) => (
+                    <option key={id} value={id}>
+                      {cities[id].name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  aria-label="Release month"
+                  type="month"
+                  value={target}
+                  min="2018-02"
+                  onChange={(e) => setTarget(e.target.value)}
+                />
+              </div>
+              <button
+                disabled={!target || !!busy}
+                className="outline full"
+                onClick={() => fetchData()}
+              >
+                <RefreshCw />
+                Fetch reports
+              </button>
+            </section>
+            <section>
+              <h3>Import from your computer</h3>
+              <p>
+                Choose a CSV, JSON array or prepared atlas. Include Date,
+                Latitude, Longitude and optionally Primary Type. Use ISO dates
+                or US month/day/year.
+              </p>
+              <label>
+                Year for CSV or raw JSON{" "}
+                <input
+                  aria-label="Import year"
+                  type="number"
+                  min="1900"
+                  max="2100"
+                  placeholder="All"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                />
+              </label>
+              <label
+                className="drop"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  importFile(e.dataTransfer.files[0]);
+                }}
+              >
+                <Upload />
+                Drop a file or browse
+                <input
+                  disabled={!!busy}
+                  type="file"
+                  accept=".csv,.json"
+                  onChange={(e) => {
+                    importFile(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <p>
+                CSV streams locally in 1 MiB chunks. Select one year for large
+                files. Browser import counts every row. For overlapping Chicago
+                CSVs or ZIP archives,{" "}
+                <a target="_blank" href={repo + "#large-files"}>
+                  prepare a deduplicated file
+                </a>
+                . JSON limit 32 MB. Filter by year to limit memory. For large
+                sources keep this tab open until the import finishes.
+              </p>
+              <p>
+                Only run clustering if you agree to send grouped cells to the
+                API. External basemaps request tiles for the visible area.
+              </p>
+            </section>
+            {busy && (
+              <button className="primary full" onClick={cancel}>
+                {busy} · Cancel
+              </button>
+            )}
+            {alert}
+          </>
+        )}
+
+        {modal === "Chicago study" && (
+          <>
+            <small>Archived benchmark · June 2024</small>
+            <p>
+              How much does the algorithm change the map? We used the same{" "}
+              {study.cells} Chicago cells with at least 15 reports each. Each
+              grid centre gets one vote in this offline experiment.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Zones</th>
+                  <th>Noise cells</th>
+                  <th>Silhouette</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(study.spatial).map(([name, row]) => (
+                  <tr key={name}>
+                    <td>{name}</td>
+                    <td>{row.clusters}</td>
+                    <td>{row.noise_cells}</td>
+                    <td>{"silhouette" in row ? row.silhouette : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>
+              Noise is excluded from silhouette. A dash means too few groups.
+              HDBSCAN leaves half these cells out, so a similar score does not
+              mean similar coverage.
+            </p>
+            <h3>Geographic pattern</h3>
+            <p>
+              June report counts in observed cells show positive spatial
+              autocorrelation (Moran’s I {study.moran_i}, one-sided permutation
+              p = {study.permutation_p}). The test uses a 1.6 km neighbourhood
+              and 199 shuffles. It does not adjust for population.
+            </p>
+            <h3>Time matters</h3>
+            <p>
+              Across January–June, grouping cells with 35+ reports using a 1.6
+              km and one-month neighbourhood yielded {study.space_time.clusters}{" "}
+              space-time clusters with {study.space_time.noise} unassigned
+              cell-months.
+            </p>
+            <h3>Forecast check</h3>
+            <p>
+              On the three citywide monthly totals from April through June, the
+              previous month baseline missed by{" "}
+              {fmt(study.backtest.previous_month.mae)} reports on average. The
+              trailing three-month mean missed by{" "}
+              {fmt(study.backtest.trailing_3.mae)}. Three trials are too few to
+              justify a public forecast.
+            </p>
+            <a href={repo + "/blob/main/scripts/study.py"}>
+              Inspect the experiment ↗
+            </a>
+          </>
+        )}
+
+        {modal === "Methods" && (
+          <>
+            <h3>How to read this map</h3>
+            <p>
+              Each marker counts reported rows within a grid cell. Colours
+              indicate volume. They do not estimate personal safety. Unreported
+              events, enforcement practices and population differences affect
+              the patterns.
+            </p>
+            <p>
+              Cells with fewer than five matching rows are hidden. Totals
+              include them. Grid sizes in degrees vary by source. Circles mark
+              cell centres, not individual addresses. Dates follow each
+              publisher’s calendar. City totals are not directly comparable.
+            </p>
+            <h3>Comparing clusters</h3>
+            <p>
+              DBSCAN groups nearby grid centres, including the centre itself in
+              the minimum. K-Means weights each centre by report count. Local
+              distances use an equirectangular approximation. Silhouette uses up
+              to 100 sampled query cells, excluding noise, without weights.
+            </p>
+            <p>
+              Centre pairs are matched greedily by shortest distance within
+              twice the radius. Lines show differences between weighted centres,
+              not tracked people or proven migration. Recorded times cover both
+              periods and model scoring on the server.
+            </p>
+            <h3>Location & privacy</h3>
+            <p>
+              Use the crosshair to follow your own location with browser
+              permission. The blue circle shows estimated accuracy. Turn it off
+              to clear it. Coordinates stay out of analysis and exports. Street
+              tiles reveal the viewed area to CARTO. Disable them in Layers
+              before enabling GPS for a tile-free view.
+            </p>
+            <h3>Sources</h3>
+            {Object.values(cities).map((v) => (
+              <p key={v.name}>
+                <a target="_blank" rel="noreferrer" href={v.link}>
+                  {v.source} ↗
+                </a>
+                <br />
+                {v.scope}
+              </p>
+            ))}
+            <p>
+              Contains public sector information licensed under the{" "}
+              <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">
+                Open Government Licence v3.0
+              </a>
+              . Chicago{" "}
+              <a href="https://data.cityofchicago.org/d/igwz-8jzy">
+                community areas
+              </a>{" "}
+              simplified for context.
+            </p>
+            <section>
+              <h3>KASKr · CrimeMosaic</h3>
+              <p>
+                Ankita · machine learning
+                <br />
+                Kunal · backend and data
+                <br />
+                Sreemoyee · frontend
+                <br />
+                Krishnendu · deployment and testing
+              </p>
+              <a href={repo}>Repository &amp; methodology ↗</a>
+            </section>
+          </>
+        )}
+        {modal === "Export" && (
+          <>
+            <p>
+              {src?.name} · {period(month)} · {cat || "All categories"}
+              <br />
+              {points.length} displayed cells. No GPS or individual records.
+            </p>
+            {["CSV", "GeoJSON", "JSON", "Print"].map((v, i) => (
+              <button className="dataset" key={v} onClick={() => download(v)}>
+                <FileDown />
+                <div>
+                  <b>{v}</b>
+                  <span>
+                    {
+                      [
+                        "Grid centres and counts",
+                        "Map geometry for GIS",
+                        "Parameters and any model results",
+                        "Print view or save to PDF",
+                      ][i]
+                    }
+                  </span>
+                </div>
+                <ArrowRight />
+              </button>
+            ))}
+          </>
+        )}
+      </dialog>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

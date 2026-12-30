@@ -1,9 +1,4 @@
-fastapi
-uvicorn
-jinja2
-python-multipart
-pillow
-numpy
-onnxruntime
-python-dotenv
-cryptography
+fastapi==0.115.12
+httpx==0.28.1
+pydantic==2.11.7
+uvicorn==0.34.3

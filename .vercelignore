@@ -3,3 +3,12 @@
 *.pyc
 __pycache__/
 .git/
+
+private/
+*.csv
+*.zip
+*.parquet
+*.log
+node_modules/
+tests/
+scripts/

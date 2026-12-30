@@ -1,0 +1,71 @@
+{
+  "period": "2024-06",
+  "totals": [
+    19510,
+    19876,
+    20849,
+    20344,
+    22206,
+    23119
+  ],
+  "cells": 386,
+  "spatial": {
+    "MiniBatch K-Means": {
+      "clusters": 5,
+      "noise_cells": 0,
+      "silhouette": 0.373,
+      "davies_bouldin": 0.905,
+      "calinski_harabasz": 574.183
+    },
+    "HDBSCAN": {
+      "clusters": 3,
+      "noise_cells": 193,
+      "silhouette": 0.368,
+      "davies_bouldin": 0.78,
+      "calinski_harabasz": 354.726
+    },
+    "OPTICS": {
+      "clusters": 1,
+      "noise_cells": 46
+    },
+    "DBSCAN 1200 m": {
+      "clusters": 2,
+      "noise_cells": 16,
+      "silhouette": 0.006,
+      "davies_bouldin": 0.925,
+      "calinski_harabasz": 4.485
+    },
+    "DBSCAN 1600 m": {
+      "clusters": 1,
+      "noise_cells": 8
+    },
+    "DBSCAN 2000 m": {
+      "clusters": 1,
+      "noise_cells": 8
+    }
+  },
+  "space_time": {
+    "months": [
+      "2024-01",
+      "2024-02",
+      "2024-03",
+      "2024-04",
+      "2024-05",
+      "2024-06"
+    ],
+    "clusters": 2,
+    "noise": 20
+  },
+  "moran_i": 0.454,
+  "permutation_p": 0.005,
+  "backtest": {
+    "previous_month": {
+      "mae": 1093.33,
+      "rmse": 1232.29
+    },
+    "trailing_3": {
+      "mae": 1367.11,
+      "rmse": 1574.38
+    }
+  }
+}

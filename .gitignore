@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+node_modules/
+*.log
+*.parquet
+*.csv
+*.zip
+private/
+*.duckdb*
