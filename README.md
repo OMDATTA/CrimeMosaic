@@ -19,11 +19,15 @@ The current edition runs clustering directly in Python. See [how the algorithms 
 
 ## Field guide
 
+**Try Austin in Chicago.** Open Chicago in June 2024, then choose Austin from the neighbourhood list. The map zooms to its busiest displayed grid cell. The panel separates that cell’s count from the wider area total. **Export → GeoJSON** saves the grid footprints with their area names.
+
+**Cluster lab** starts with a separate DBSCAN profile for each city. In Chicago the original settings connected June’s cells into one cluster. The city profile separated three clusters, covering 42.2% of reports in cells with at least five records. [See the tradeoff and reproduce the analysis](METHODS.md#city-calibration).
+
 | Stop | Available records | Explore |
 | --- | --- | --- |
 | Chicago, USA | Jan–Jun 2024 | Compare June’s 23,119 records with May’s 22,206. Change the search radius in **Cluster lab** and see which cells DBSCAN leaves ungrouped. |
-| San Francisco, Montréal, Buenos Aires and central London | May–Jun 2024 | Switch between heat, circles and grid cells. Inspect the counts underneath a concentration before interpreting its colour. |
-| India | 2017–2022 | Select West Bengal and a category. Open a district to inspect its registration circles and change years to follow the counts. |
+| San Francisco, Montréal, Buenos Aires and central London | May–Jun 2024 | Select a shaded area, then switch between heat, circles and grid cells. Inspect the counts underneath a concentration before interpreting its colour. |
+| India | 2017–2022 | Select West Bengal on the map and choose a category. Open a district to inspect its registration circles and change years to follow the counts. |
 
 The five city archives cover **184,241 geolocated rows**. India’s **5,920 rows** contain annual counts across 25 categories and 36 states and union territories. The globe supports worldwide navigation. Places without a connected archive show a coverage notice.
 

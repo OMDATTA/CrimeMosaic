@@ -19,6 +19,21 @@ client = TestClient(app)
 
 
 class Backend(unittest.TestCase):
+    def test_city_profiles(self):
+        from scripts.calibrate import read, assess
+
+        profiles = json.loads(Path("web/profiles.json").read_text())
+        self.assertEqual(set(profiles), {"chi", "sf", "mtl", "ba", "lon"})
+        for city, profile in profiles.items():
+            with self.subTest(city=city):
+                months, _ = read(city)
+                self.assertEqual(len(months) - 1, profile["months"])
+                self.assertEqual(profile["trials"], 180)
+                self.assertEqual(
+                    assess(months[-1], profile["floor"], profile["radius"], profile["minimum"]),
+                    profile["june"],
+                )
+
     def test_health(self):
         for path in ("health", "ready"):
             self.assertEqual(

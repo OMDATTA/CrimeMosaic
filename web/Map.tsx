@@ -29,7 +29,7 @@ export const palette = [
 ];
 export const shade = (n: number) =>
   colors[n < 10 ? 0 : n < 25 ? 1 : n < 50 ? 2 : 3];
-type Area = [string, L.LatLngTuple, L.LatLngTuple[][]];
+import type { useAreas } from "./places";
 type Props = {
   city: City | null;
   mode: string;
@@ -40,7 +40,9 @@ type Props = {
   dark: boolean;
   report?: Result;
   reset: number;
-  local: boolean;
+  geo: ReturnType<typeof useAreas>;
+  dx: number;
+  dy: number;
 };
 export default function AtlasMap({
   city,
@@ -52,19 +54,23 @@ export default function AtlasMap({
   dark,
   report,
   reset,
-  local,
+  geo,
+  dx,
+  dy,
 }: Props) {
   const el = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null);
+  const { areas, ranked, place } = geo;
   const [tiles, setTiles] = useState(true),
     [outline, setOutline] = useState(true),
-    [areas, setAreas] = useState<Area[]>([]),
     [failed, setFailed] = useState(false);
   const [gps, setGps] = useState(false),
     [notice, setNotice] = useState(""),
     [layers, setLayers] = useState(false),
     [zoom, setZoom] = useState(11),
-    [preferred, setStyle] = useState<"circles" | "grid" | "heat">("circles");
+    [preferred, setStyle] = useState<"areas" | "circles" | "grid" | "heat">(
+      "areas",
+    );
   const heatOK =
     mode === "Atlas" &&
     points.length > 0 &&
@@ -74,7 +80,11 @@ export default function AtlasMap({
         Math.abs(p.lat - points[0].lat) <= 1 &&
         Math.abs(p.lng - points[0].lng) <= 1,
     );
-  const style = preferred === "heat" && !heatOK ? "circles" : preferred;
+  const showAreas = mode === "Atlas" && ranked.length > 0;
+  const style =
+    (preferred === "areas" && !showAreas) || (preferred === "heat" && !heatOK)
+      ? "grid"
+      : preferred;
   const [position, setPosition] = useState(""),
     [accuracy, setAccuracy] = useState(0);
   const [area, setArea] = useState("");
@@ -88,6 +98,7 @@ export default function AtlasMap({
       maxZoom: 18,
       attributionControl: false,
     }).setView([41.87, -87.68], 11));
+    L.control.scale({ imperial: false, position: "bottomright" }).addTo(m);
     L.control.attribution({ prefix: false }).addTo(m);
     function moved() {
       const c = m.getCenter();
@@ -96,12 +107,15 @@ export default function AtlasMap({
     }
     m.on("moveend", moved);
     moved();
-    const obs = new ResizeObserver(() => m.invalidateSize());
+    let narrow = innerWidth < 760;
+    const obs = new ResizeObserver(() => {
+      m.invalidateSize();
+      if (narrow !== innerWidth < 760) {
+        narrow = !narrow;
+        setFocus((f) => f + 1);
+      }
+    });
     obs.observe(el.current!);
-    fetch("/data/areas.json")
-      .then((r) => r.json())
-      .then(setAreas)
-      .catch(() => {});
     return () => {
       obs.disconnect();
       m.remove();
@@ -138,49 +152,95 @@ export default function AtlasMap({
   useEffect(() => {
     const m = map.current!;
     const layer = L.layerGroup().addTo(m);
-    if (city === "chi" && outline)
-      for (const [name, p, rings] of areas) {
-        for (const ring of rings)
-          L.polygon(ring, {
-            color: dark ? "#a6c4cf" : "#638498",
-            opacity: 0.42,
-            weight: 1,
-            fillColor: "#458891",
-            fillOpacity: failed || !tiles ? 0.1 : 0.02,
-            interactive: false,
-          }).addTo(layer);
+    const used: L.Point[] = [];
+    const byName = new Map(ranked.map((a, i) => [a.name, { ...a, i }]));
+    const current = selected ? place(selected) : area;
+    if (city === "lon")
+      L.circle([51.507, -0.12], {
+        radius: 1609.344,
+        interactive: false,
+        fill: false,
+        weight: 2,
+        dashArray: "5 4",
+        color: dark ? "#badbd7" : "#436777",
+      }).addTo(layer);
+    if (outline || style === "areas") {
+      for (const [name, pos, rings] of [...areas].sort(
+        (a, b) => (byName.get(a[0])?.i ?? 999) - (byName.get(b[0])?.i ?? 999),
+      )) {
+        const data = byName.get(name);
+        const active = name === current;
+        const band = data
+          ? Math.min(4, Math.floor((data.i * 5) / ranked.length))
+          : 5;
+        const fill = [
+          "#be3b40",
+          "#e97142",
+          "#f3bb63",
+          "#7ac6b8",
+          "#31999a",
+          "#aac0c4",
+        ][band];
+        const poly = L.polygon(rings, {
+          color: active ? "#102639" : dark ? "#c7e0ea" : "#436777",
+          weight: active ? 3 : 1,
+          opacity: active ? 1 : 0.65,
+          fillColor: style === "areas" ? fill : dark ? "#537486" : "#bfd9d4",
+          fillOpacity:
+            style === "areas" && data
+              ? current && !active
+                ? 0.28
+                : tiles && !failed
+                  ? 0.59
+                  : 0.82
+              : failed || !tiles
+                ? 0.2
+                : 0.04,
+          interactive: style === "areas" && !!data,
+        }).addTo(layer);
+        if (style === "areas" && data) {
+          const tip = document.createElement("strong");
+          tip.textContent =
+            name + " · " + fmt(data.count) + " mapped reports · inspect cells";
+          poly.bindTooltip(tip, { sticky: true }).on("click", () => {
+            setStyle("grid");
+            setArea(name);
+            select(data.cells[0]);
+          });
+        }
+        const pt = m.latLngToContainerPoint(pos);
         if (
-          zoom >= 12 ||
-          (zoom > 10 &&
-            [
-              "Rogers Park",
-              "Austin",
-              "Loop",
-              "Beverly",
-              "Hyde Park",
-              "West Ridge",
-              "Clearing",
-              "South Shore",
-              "Roseland",
-              "South Deering",
-              "Norwood Park",
-              "Humboldt Park",
-              "Lincoln Park",
-            ].includes(name))
+          !data ||
+          used.some(
+            (q) => Math.abs(q.x - pt.x) < 112 && Math.abs(q.y - pt.y) < 36,
+          )
         )
-          L.marker(p, {
-            icon: L.divIcon({
-              className: "areaName",
-              html: name.replace(/[^a-zA-Z .-]/g, ""),
-              iconSize: [100, 15],
-            }),
-            interactive: false,
-          }).addTo(layer);
+          continue;
+        used.push(pt);
+        const label = document.createElement("div");
+        label.textContent = name;
+        if (style === "areas") {
+          const b = document.createElement("b");
+          b.textContent = fmt(data.count);
+          label.append(b);
+        }
+        L.marker(pos, {
+          icon: L.divIcon({
+            className: "areaName",
+            html: label,
+            iconSize: [110, 32],
+          }),
+          interactive: false,
+        }).addTo(layer);
       }
+    }
     return () => {
       layer.remove();
     };
-  }, [areas, city, outline, dark, zoom, failed, tiles]);
+  }, [geo, area, selected, style, outline, dark, zoom, failed, tiles, city]);
+  useEffect(() => {
+    setStyle(mode === "Atlas" ? "areas" : "grid");
+  }, [reset, mode]);
   useEffect(() => {
     const m = map.current!;
     setArea("");
@@ -223,15 +283,37 @@ export default function AtlasMap({
       });
   }, [city, reset, focus]);
   useEffect(() => {
+    if (!report || mode !== "Cluster lab" || gps || selected) return;
+    const assigned = report.points.filter((p) => (p.label ?? -1) >= 0);
+    if (!assigned.length) return;
+    const bounds = L.latLngBounds([]);
+    for (const p of assigned) {
+      bounds.extend([p.lat - dy / 2, p.lng - dx / 2]);
+      bounds.extend([p.lat + dy / 2, p.lng + dx / 2]);
+    }
+    const m = map.current!;
+    if (m.getSize().y > 240)
+      m.fitBounds(bounds, {
+        maxZoom: 15,
+        paddingTopLeft: [46, 70],
+        paddingBottomRight: [46, 90],
+        animate: false,
+      });
+  }, [report, mode]);
+  useEffect(() => {
     const m = map.current!,
       layer = L.layerGroup().addTo(m);
     const old = new Map(previous.map((p) => [key(p), p.count]));
     const items = mode === "Cluster lab" && report ? report.points : points;
-    const dx = city === "lon" ? 0.005 : city === "sf" ? 0.008 : 0.013,
-      dy = city === "lon" ? 0.003 : city === "sf" ? 0.006 : 0.01;
     if (style === "heat") heatLayer(points, dx, dy, layer);
     const byCount = [...items].sort((a, b) => a.count - b.count);
     for (const p of byCount) {
+      if (
+        style === "areas" &&
+        place(p) &&
+        (!selected || key(selected) !== key(p))
+      )
+        continue;
       const before = old.get(key(p)),
         delta = before ? p.count - before : null;
       const color =
@@ -248,13 +330,15 @@ export default function AtlasMap({
                   ? "#037e8a"
                   : "#7555af"
             : shade(p.count);
-      const active = selected && key(selected) === key(p);
+      const active =
+        selected &&
+        ("id" in selected ? selected.id === p.label : key(selected) === key(p));
       const props = {
         color: active ? "#152943" : dark ? "#1b2733" : "#ffffff",
         weight: active ? 3 : 1,
         opacity: 0.85,
-        fillColor: color,
-        fillOpacity: active ? 1 : style === "grid" ? 0.57 : 0.79,
+        fillColor: style === "areas" ? "#64798c" : color,
+        fillOpacity: active ? 1 : style === "grid" ? 0.48 : 0.79,
       };
       const r = Math.min(
         23,
@@ -270,7 +354,7 @@ export default function AtlasMap({
         props.fillOpacity = 0;
       }
       const marker =
-        style === "grid"
+        style !== "circles"
           ? L.rectangle(
               [
                 [p.lat - dy / 2, p.lng - dx / 2],
@@ -281,6 +365,7 @@ export default function AtlasMap({
           : L.circleMarker([p.lat, p.lng], { ...props, radius: r });
       const label = document.createElement("b");
       label.textContent =
+        (place(p) ? place(p) + " · " : "") +
         fmt(p.count) +
         " reports" +
         (mode === "Compare" && delta !== null
@@ -293,7 +378,11 @@ export default function AtlasMap({
           : "");
       marker
         .bindTooltip(label, { direction: "top" })
-        .on("click", () => select(p))
+        .on("click", () => {
+          setGps(false);
+          setNotice("");
+          select(p);
+        })
         .addTo(layer);
     }
     if (mode === "Cluster lab" && report)
@@ -323,10 +412,41 @@ export default function AtlasMap({
     return () => {
       layer.remove();
     };
-  }, [points, previous, mode, selected, style, zoom, report, dark, city]);
+  }, [
+    points,
+    previous,
+    mode,
+    selected,
+    style,
+    zoom,
+    report,
+    dark,
+    city,
+    geo,
+    dx,
+    dy,
+  ]);
   useEffect(() => {
     if (selected) {
-      map.current!.panTo(selected, { animate: false });
+      if (style === "areas") setStyle("grid");
+      const m = map.current!;
+      setGps(false);
+      setNotice("");
+      if ("id" in selected && report) {
+        const group = report.points.filter((p) => p.label === selected.id);
+        if (group.length)
+          m.fitBounds(L.latLngBounds(group.map((p) => [p.lat, p.lng])), {
+            maxZoom: 14,
+            padding: [76, 105],
+            animate: false,
+          });
+      } else {
+        m.setView(
+          selected,
+          Math.max(m.getZoom(), city ? cities[city].zoom + 2 : 13),
+          { animate: false },
+        );
+      }
     }
   }, [selected]);
   useEffect(() => {
@@ -356,7 +476,7 @@ export default function AtlasMap({
         L.marker(p, {
           icon: L.divIcon({ className: "gpspoint", iconSize: [18, 18] }),
         }).addTo(layer);
-        m.setView(p, first ? 14 : m.getZoom());
+        m.setView(p, first ? 14 : m.getZoom(), { animate: false });
         first = false;
         setNotice(
           points.some((c) => m.distance(c, p) < 5000)
@@ -384,6 +504,7 @@ export default function AtlasMap({
   function home() {
     setGps(false);
     setNotice("");
+    select(null);
     setFocus((n) => n + 1);
   }
   useEffect(() => {
@@ -399,15 +520,23 @@ export default function AtlasMap({
       />
       <div className="mapbar">
         <div className="seg">
-          {(["circles", "grid", "heat"] as const)
-            .filter((s) => s !== "heat" || heatOK)
+          {(["areas", "grid", "heat", "circles"] as const)
+            .filter(
+              (s) => (s !== "heat" || heatOK) && (s !== "areas" || showAreas),
+            )
             .map((s) => (
               <button
                 key={s}
                 aria-pressed={style === s}
                 onClick={() => setStyle(s)}
               >
-                {s === "grid" ? "Grid" : s === "heat" ? "Heat" : "Circles"}
+                {s === "areas"
+                  ? "Areas"
+                  : s === "grid"
+                    ? "Grid"
+                    : s === "heat"
+                      ? "Heat"
+                      : "Circles"}
               </button>
             ))}
         </div>
@@ -419,11 +548,11 @@ export default function AtlasMap({
         >
           <Layers />
         </button>
-        {city === "chi" && (
+        {areas.length > 0 && (
           <select
             className="find"
-            aria-label="Go to Chicago community"
-            value={area}
+            aria-label="Go to neighbourhood"
+            value={selected ? place(selected) : area}
             onChange={(e) => {
               const v = e.target.value;
               setArea(v);
@@ -432,11 +561,14 @@ export default function AtlasMap({
                 select(null);
                 setGps(false);
                 setNotice("");
-                map.current?.setView(place[1], 13);
+                map.current?.fitBounds(L.latLngBounds(place[2].flat()), {
+                  padding: [40, 65],
+                  maxZoom: 15,
+                });
               } else home();
             }}
           >
-            <option value="">Find community</option>
+            <option value="">Neighbourhood</option>
             {areas
               .map((a) => a[0])
               .sort()
@@ -455,14 +587,14 @@ export default function AtlasMap({
               />{" "}
               Street tiles
             </label>
-            {city === "chi" && (
+            {areas.length > 0 && style !== "areas" && (
               <label>
                 <input
                   type="checkbox"
                   checked={outline}
                   onChange={() => setOutline(!outline)}
                 />{" "}
-                Community areas
+                Area boundaries
               </label>
             )}
             <small>
@@ -505,7 +637,21 @@ export default function AtlasMap({
         </div>
       )}
       <div className="legend">
-        {style === "heat" ? (
+        {style === "areas" ? (
+          <>
+            <b>Mapped reports by area · quintiles</b>
+            <div>
+              Lower{" "}
+              {["#31999a", "#7ac6b8", "#f3bb63", "#e97142", "#be3b40"].map(
+                (c) => (
+                  <i key={c} style={{ background: c }} />
+                ),
+              )}{" "}
+              Higher
+            </div>
+            <small>Grey · unassigned or no cells</small>
+          </>
+        ) : style === "heat" ? (
           <>
             <b>Relative intensity · smoothed</b>
             <div>
@@ -552,7 +698,7 @@ export default function AtlasMap({
           </>
         )}
       </div>
-      {failed && <div className="offline">Basemap offline · grid only</div>}
+      {failed && <div className="offline">Street tiles unavailable</div>}
       <div className="coords">
         {position} · Z{zoom}
       </div>

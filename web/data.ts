@@ -116,7 +116,9 @@ export function grid(d: Data, month: string, cat: string) {
     .filter((p) => p.count >= 5)
     .sort((a, b) => b.count - a.count);
 }
-export async function archive<T = Data>(city: City | "india"): Promise<T> {
+export async function archive<T = Data>(
+  city: City | "india" | "regions",
+): Promise<T> {
   const res = await fetch("/data/" + city + ".txt");
   if (!res.ok) throw Error("Archive unavailable");
   const bytes = Uint8Array.from(atob(await res.text()), (s) => s.charCodeAt(0));

@@ -1,0 +1,112 @@
+{
+  "lon": {
+    "floor": 35,
+    "radius": 500,
+    "minimum": 6,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.6565,
+    "june": {
+      "score": 0.6565,
+      "clusters": 2,
+      "silhouette": 0.526,
+      "coverage": 0.845,
+      "stability": 0.959
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.888,
+      "stability": 1.0
+    }
+  },
+  "mtl": {
+    "floor": 5,
+    "radius": 2600,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.6049,
+    "june": {
+      "score": 0.6035,
+      "clusters": 4,
+      "silhouette": 0.322,
+      "coverage": 0.964,
+      "stability": 1.0
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.17,
+      "stability": 0.96
+    }
+  },
+  "sf": {
+    "floor": 5,
+    "radius": 1600,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.6211,
+    "june": {
+      "score": 0.6182,
+      "clusters": 2,
+      "silhouette": 0.389,
+      "coverage": 1.0,
+      "stability": 1.0
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.716,
+      "stability": 1.0
+    }
+  },
+  "ba": {
+    "floor": 65,
+    "radius": 2600,
+    "minimum": 3,
+    "months": 1,
+    "trials": 180,
+    "trainScore": 0.5665,
+    "june": {
+      "score": 0.559,
+      "clusters": 2,
+      "silhouette": 0.369,
+      "coverage": 0.747,
+      "stability": 1.0
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.944,
+      "stability": 0.871
+    }
+  },
+  "chi": {
+    "floor": 80,
+    "radius": 2300,
+    "minimum": 3,
+    "months": 5,
+    "trials": 180,
+    "trainScore": 0.6374,
+    "june": {
+      "score": 0.6099,
+      "clusters": 3,
+      "silhouette": 0.509,
+      "coverage": 0.422,
+      "stability": 0.973
+    },
+    "baseline": {
+      "score": 0,
+      "clusters": 1,
+      "silhouette": null,
+      "coverage": 0.823,
+      "stability": 0.922
+    }
+  }
+}

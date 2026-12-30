@@ -1,3 +1,4 @@
+import Regions from "./Regions";
 import { useEffect, useState, useMemo } from "react";
 import { Download, ChevronRight } from "lucide-react";
 import { archive, fmt, save } from "./data";
@@ -50,6 +51,7 @@ const readable = (s: string) =>
     .replace("Pocso", "POCSO")
     .replace("Ipc", "IPC");
 export default function India() {
+  const [mapMode, setMap] = useState(true);
   const [d, set] = useState<IndiaData | null>(null),
     [failed, fail] = useState(false),
     [y, year] = useState("2022"),
@@ -163,40 +165,59 @@ export default function India() {
       <div className="inbody">
         <div className="tilemap">
           <div className="line">
-            <h2>States & union territories</h2>
+            <h2>
+              {mapMode && s ? s + " districts" : "States & union territories"}
+            </h2>
+            <button onClick={() => setMap(!mapMode)}>
+              {mapMode ? "Show tiles" : "Show map"}
+            </button>
             {s && <button onClick={() => select("")}>Reset India</button>}
           </div>
-          <p>
-            Choose a tile to explore its districts. Positions are schematic.
-          </p>
-          <div className="tiles">
-            {Object.entries(tile).map(([name, v]) => {
-              const [code, x, z] = v.split(" "),
-                n = byState.get(name);
-              const rank =
-                n == null
-                  ? -1
-                  : Math.floor((5 * ranks.indexOf(n)) / ranks.length);
-              return (
-                <button
-                  key={code}
-                  style={{
-                    gridColumn: x,
-                    gridRow: z,
-                    background: colors[rank] || "var(--wash)",
-                    color: rank > 2 ? "white" : "#102d41",
-                  }}
-                  title={name + " · " + (n == null ? "No value" : fmt(n))}
-                  aria-label={name}
-                  aria-pressed={s === name}
-                  onClick={() => select(name)}
-                >
-                  <b>{code}</b>
-                  <span>{n == null ? "—" : fmt(n)}</span>
-                </button>
-              );
-            })}
-          </div>
+          {mapMode ? (
+            <Regions
+              key={s}
+              state={s}
+              district={district}
+              values={s ? byDistrict : byState}
+              colors={colors}
+              choose={s ? pick : select}
+            />
+          ) : (
+            <>
+              {" "}
+              <p>
+                Choose a tile to explore its districts. Positions are schematic.
+              </p>
+              <div className="tiles">
+                {Object.entries(tile).map(([name, v]) => {
+                  const [code, x, z] = v.split(" "),
+                    n = byState.get(name);
+                  const rank =
+                    n == null
+                      ? -1
+                      : Math.floor((5 * ranks.indexOf(n)) / ranks.length);
+                  return (
+                    <button
+                      key={code}
+                      style={{
+                        gridColumn: x,
+                        gridRow: z,
+                        background: colors[rank] || "var(--wash)",
+                        color: rank > 2 ? "white" : "#102d41",
+                      }}
+                      title={name + " · " + (n == null ? "No value" : fmt(n))}
+                      aria-label={name}
+                      aria-pressed={s === name}
+                      onClick={() => select(name)}
+                    >
+                      <b>{code}</b>
+                      <span>{n == null ? "—" : fmt(n)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
           <div className="inkey">
             Lower count{" "}
             {colors.map((c) => (

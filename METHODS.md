@@ -22,7 +22,7 @@ The browser decodes Base64-encoded gzip snapshots in public/data. To rebuild fro
 
 The globe uses [world-atlas](https://github.com/topojson/world-atlas) boundaries derived from Natural Earth. The city heat layer smooths visible counts with a Gaussian kernel (0.74 grid units, cutoff at two units) and scales colour by the square root of relative intensity. The scale changes with the selection. Use grid counts for exact comparisons. Neither area nor population is normalised.
 
-**India.** The contributed NCRB district compilation (2017–2022) has one year, state, district and registration-circle label per row, plus 25 count fields. Counts are reproduced from the supplied CSV and have not been independently reconciled with annual NCRB publications. State codes conflict in the file, so the explorer groups by name within each year. Names and boundaries can change. Select one category at a time because categories may overlap. The state tiles are a schematic. No street coordinates were inferred.
+**India.** The contributed NCRB district compilation (2017–2022) has one year, state, district and registration-circle label per row, plus 25 count fields. Counts are reproduced from the supplied CSV and have not been independently reconciled with annual NCRB publications. State codes conflict in the file, so the explorer groups by name within each year. Names and boundaries can change. Select one category at a time because categories may overlap. The optional tile layout is schematic. No street coordinates were inferred.
 
 **Montréal and Buenos Aires.** These are fixed extracts of selected police records. The converter filters by local date and geographic bounds, omitting 1,002 Montréal and 687 Buenos Aires rows with unusable or out-of-window coordinates. It counts rows by category, ignoring the Argentine quantity field. The [converter](scripts/expand.py) specifies exact bounds and field names.
 
@@ -31,6 +31,16 @@ To reproduce these three archives, supply the original India CSV, the complete S
 ```sh
 python scripts/expand.py INDIA.csv montreal-may.json montreal-june.json delitos_2024.csv
 ```
+
+## Reading area colours
+
+The default city map ranks named areas by the sum of **displayed** cell counts and colours them in five rank bands. Counts are assigned by point-in-polygon at each grid centre. A cell can cross boundaries. Close ranks may receive different colours, and filtering recomputes the bands. Grey includes unmatched cells, which remain in the grid. Areas without a matched cell have no assigned count. A shaded polygon does not establish a uniform level of activity throughout it.
+
+Selecting an area opens its highest-count cell. Dimensions approximate north–south and east–west distances at the centre latitude. The detail view lists up to two leading categories with at least five rows each when all categories are selected. GeoJSON exports each displayed cell as a closed longitude/latitude polygon, its centre’s area and an optional zero-based cluster label (−1 means noise). Cluster centroids can lie outside member cells.
+
+- Chicago uses the city’s community areas. For San Francisco, Montréal, Buenos Aires and London, the simplified outlines adapt [Inside Airbnb’s neighbourhood files](https://insideairbnb.com/get-the-data/) with attribution under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). These definitions vary from neighbourhoods to boroughs. Reference boundaries can postdate the records. Download the [listed snapshots](scripts/boundary-sources.txt) as sf.geojson, mtl.geojson, ba.geojson and lon.geojson. Run `python scripts/places.py DIRECTORY` followed by `python scripts/london.py` to clip London to its one-mile sample. The dashed ring shows the search extent.
+- India uses [COVID19India’s TopoJSON](https://github.com/covid19india/covid19india-react/blob/master/public/maps/india.json) as a reference outline. The explorer joins district names inside each state, ignoring punctuation, spacing, initial “The” and case, with ampersands normalized to “and”. Unmatched rows remain available in the list and export. Grey is missing coverage. A static boundary file cannot represent all historical changes.
+- The basemap, area counts and model have different inputs. Street tiles are optional. The street-map link opens the cell or zone centre in OpenStreetMap and shares that coordinate when followed.
 
 ## Local imports
 
@@ -47,6 +57,19 @@ Cell centres are projected to a local plane using a common mean latitude and 111
 The API measures both periods and evaluation time per algorithm. Silhouette uses up to 100 deterministic query cells against all assigned neighbours without weighting. Noise is excluded. A single group, all noise or all singletons has no score. Prior centres are matched once in ascending distance within two radii, without enforcing shared membership. Unmatched zones can reflect splits, merges, suppression or changed coverage. No movement of individuals is inferred.
 
 The [offline study](scripts/study.py) uses the Chicago archive and writes [study.json](web/study.json). June benchmarks are unweighted and use a fixed 15-report threshold. The live lab uses its own controls. The space-time experiment uses DBSCAN on the maximum of distance divided by 1,600 metres and month separation, with five neighbours and at least 35 reports per cell-month. Global Moran's I uses June occupied cells and binary 1,600 m neighbours. Its one-sided permutation result is exploratory. The three monthly backtests predict April through June from earlier months only. They are insufficient to validate operational forecasts.
+
+## City calibration
+
+Run `python -m scripts.calibrate` before building to regenerate [the profiles](web/profiles.json). Each city has 180 combinations of nine count floors, five radii based on grid height rounded to 100 m, and four minimum neighbourhood sizes. DBSCAN fits anew on each request. A profile supplies starting parameters, not a stored classifier.
+
+The search averages scores over January–May 2024 for Chicago and May alone elsewhere. We inspected June while refining the scoring rule, so June is an exploratory comparison, not an independent test. The original baseline uses a 35-report floor, 1,600 m radius and four cells. All scores use all categories.
+
+- 30% separation, using nonnegative silhouette.
+- 25% report coverage, using clustered reports divided by reports in all cells with at least five rows, before the candidate floor.
+- 25% stability, using mean Jaccard similarity of pairs clustered together among retained cells after dropping each successive tenth of the coordinate-sorted grid in turn. Noise forms no pairs. Empty unions score zero.
+- 20% diversity, computed as one minus the sum of squared cluster shares of grouped reports. This discourages a single dominant component.
+
+Settings with undefined silhouette score zero overall. The weights express a preference for distinct groups. More groups can come at the cost of lower coverage. The procedure measures neither future crime nor risk, and the short histories limit generalisation.
 
 ## Serving
 

@@ -44,7 +44,10 @@ try {
   await openArchive("India");
   await p.getByText("29,949", { exact: true }).first().waitFor();
   await shot("india");
-  await p.locator(".tiles [aria-label='West Bengal']").click();
+  await p.locator(".inmap [aria-label^='West Bengal']").focus();
+  await p.keyboard.press("Enter");
+  await p.getByText("West Bengal districts", { exact: true }).waitFor();
+  await shot("districts");
   await p.getByLabel("India year").selectOption("2018");
   await p.getByLabel("India category").selectOption("15");
   await click("Globe");
@@ -54,6 +57,8 @@ try {
   ]) {
     await openArchive(name);
     await p.locator(".metric").getByText(count, { exact: true }).waitFor();
+    await p.locator(".areaRanks button").first().waitFor();
+    await shot(name);
     await click("Globe");
   }
   await openArchive("Chicago");
@@ -61,6 +66,34 @@ try {
   await p.waitForTimeout(1900);
   console.log((await body()).slice(0, 330));
   await shot("atlas");
+  await p.locator(".areaRanks button").first().click();
+  await p
+    .locator(".popup")
+    .getByText(/mapped in area/)
+    .waitFor();
+  assert.equal(
+    await p
+      .getByRole("button", { name: "Grid", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.match(await p.locator(".popup").innerText(), /Austin/);
+  await shot("detail");
+  await click("Export");
+  const geoDownload = p.waitForEvent("download");
+  await p.locator("dialog .dataset").nth(1).click();
+  const geo = JSON.parse(
+    (await import("node:fs")).readFileSync(
+      await (await geoDownload).path(),
+      "utf8",
+    ),
+  );
+  assert.equal(geo.features[0].geometry.type, "Polygon");
+  assert.equal(geo.features[0].geometry.coordinates[0].length, 5);
+  assert.ok(geo.features.some((f) => f.properties.centre_area === "Austin"));
+  await click("Close dialog");
+  await click("Close selection");
+  await click("Fit study area");
   await click("Heat");
   await p.locator(".leaflet-image-layer").waitFor();
   await shot("heat");
@@ -80,6 +113,8 @@ try {
     .getByText(/Silhouette/)
     .first()
     .waitFor();
+  await p.getByRole("button", { name: "K-Means", exact: true }).waitFor();
+  await shot("dbscan");
   await click("K-Means");
   await shot("clusters");
   await click("Export");
@@ -100,6 +135,8 @@ try {
   await click("Data sources");
   await p.getByRole("button", { name: /Central London/ }).click();
   await p.getByText("5,338", { exact: true }).waitFor();
+  await p.locator(".areaRanks button").first().waitFor();
+  await shot("london");
   await click("Data sources");
   await p.getByRole("button", { name: /San Francisco/ }).click();
   await p.getByText("8,643", { exact: true }).waitFor();

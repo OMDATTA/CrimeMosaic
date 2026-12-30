@@ -1,0 +1,4 @@
+ba https://data.insideairbnb.com/argentina/ciudad-aut%C3%B3noma-de-buenos-aires/buenos-aires/2026-09-23/visualisations/neighbourhoods.geojson
+lon https://data.insideairbnb.com/united-kingdom/england/london/2026-09-17/visualisations/neighbourhoods.geojson
+mtl https://data.insideairbnb.com/canada/qc/montreal/2026-09-14/visualisations/neighbourhoods.geojson
+sf https://data.insideairbnb.com/united-states/ca/san-francisco/2026-09-14/visualisations/neighbourhoods.geojson

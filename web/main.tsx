@@ -1,3 +1,5 @@
+import { useAreas, polygon } from "./places";
+import profiles from "./profiles.json";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -143,7 +145,36 @@ function App() {
       mode === "Cluster lab" ? prev.filter((p) => p.count >= floor) : prev,
     [mode, prev, floor],
   );
-  const paired = prev.find((p) => selected && key(p) === key(selected));
+  const geo = useAreas(src?.city ?? null, points);
+  const profile = src?.city ? profiles[src.city] : null;
+  const selectedName = selected ? geo.place(selected) : "";
+  const selectedArea = geo.ranked.find((a) => a.name === selectedName);
+  function applyProfile(id: City | null) {
+    const params = id ? profiles[id] : { floor: 35, minimum: 4, radius: 1600 };
+    setMin(params.minimum);
+    setRadius(params.radius);
+    setFloor(params.floor);
+  }
+  const localBreakdown = useMemo(() => {
+    if (!selected || !data || "cells" in selected || cat) return [];
+    const hits = new Map<string, number>();
+    for (const [time, i, j, name, n] of data.rows) {
+      if (
+        time === month &&
+        Math.abs((i + 0.5) * data.dy - selected.lat) < 0.000001 &&
+        Math.abs((j + 0.5) * data.dx - selected.lng) < 0.000001
+      )
+        hits.set(name, (hits.get(name) || 0) + n);
+    }
+    return [...hits]
+      .filter(([, n]) => n >= 5)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2);
+  }, [selected, month, cat, data]);
+  const paired =
+    selected &&
+    !("cells" in selected) &&
+    prev.find((p) => selected && key(p) === key(selected));
   const zone = report?.[model];
   function cancel() {
     epoch.current++;
@@ -174,6 +205,8 @@ function App() {
     view("atlas");
     invalidate();
     setSrc(s);
+    applyProfile(s.city);
+    setModel("dbscan");
     setMonth(
       s.data.rows
         .map((r) => r[0])
@@ -364,8 +397,13 @@ function App() {
           metadata,
           features: points.map((p) => ({
             type: "Feature",
-            geometry: { type: "Point", coordinates: [p.lng, p.lat] },
-            properties: { count: p.count },
+            geometry: polygon(p, data!.dx, data!.dy),
+            properties: {
+              count: p.count,
+              centre_area: geo.place(p) || null,
+              cluster:
+                zone?.points.find((z) => key(z) === key(p))?.label ?? null,
+            },
           })),
         }),
       );
@@ -591,7 +629,53 @@ function App() {
                         ))}
                       </section>
                       <section>
-                        <h2>Highest counts</h2>
+                        {geo.ranked.length > 0 && (
+                          <>
+                            <h2>
+                              {src.city === "lon"
+                                ? "Boroughs · partial coverage"
+                                : "Neighbourhoods"}{" "}
+                              · {geo.ranked.length}
+                            </h2>
+                            <p>
+                              By mapped reports. Select an area to inspect its
+                              busiest cell.
+                            </p>
+                            <div className="areaRanks">
+                              {geo.ranked.map(({ name, cells, count }) => (
+                                <button
+                                  key={name}
+                                  className="cell"
+                                  aria-pressed={name === selectedName}
+                                  onClick={() => {
+                                    select({ ...cells[0] });
+                                    if (innerWidth < 760) setCollapsed(true);
+                                  }}
+                                >
+                                  <span>{name}</span>
+                                  <b>{fmt(count)}</b>
+                                  <ChevronRight />
+                                  <em
+                                    style={{
+                                      width:
+                                        (count / geo.ranked[0].count) * 100 +
+                                        "%",
+                                    }}
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                            <p>
+                              {fmt(
+                                points.reduce((n, p) => n + p.count, 0) -
+                                  geo.ranked.reduce((n, p) => n + p.count, 0),
+                              )}{" "}
+                              mapped reports outside matched areas. Each cell is
+                              assigned by its centre.
+                            </p>
+                          </>
+                        )}
+                        <h2>Highest cell counts</h2>
                         {points.slice(0, 5).map((p) => (
                           <button
                             key={key(p)}
@@ -602,7 +686,7 @@ function App() {
                             }}
                           >
                             <i style={{ background: shade(p.count) }} />
-                            {fmtPos(p)} <b>{fmt(p.count)}</b>
+                            {geo.place(p) || fmtPos(p)} <b>{fmt(p.count)}</b>
                             <ChevronRight />
                           </button>
                         ))}
@@ -652,7 +736,7 @@ function App() {
                                   if (innerWidth < 760) setCollapsed(true);
                                 }}
                               >
-                                {fmtPos(p)}
+                                {geo.place(p) || fmtPos(p)}
                                 <b>
                                   {b} → {p.count}
                                 </b>
@@ -669,6 +753,72 @@ function App() {
                   {mode === "Cluster lab" && (
                     <section>
                       <h2>Spatial clustering</h2>
+                      {profile && (
+                        <div className="fit">
+                          <small>DBSCAN / {c?.name} · All categories</small>
+                          <h3>
+                            {profile.radius.toLocaleString("en-US")} m ·{" "}
+                            {profile.minimum} cells · {profile.floor}+
+                            reports/cell
+                          </h3>
+                          <p>
+                            {profile.trials} settings tested over{" "}
+                            {profile.months} earlier month
+                            {profile.months === 1 ? "" : "s"}. June 2024 check
+                            against the original settings.
+                          </p>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>June</th>
+                                <th>Original</th>
+                                <th>City fit</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr>
+                                <td>Zones</td>
+                                <td>{profile.baseline.clusters}</td>
+                                <td>{profile.june.clusters}</td>
+                              </tr>
+                              <tr>
+                                <td>Coverage</td>
+                                <td>
+                                  {(profile.baseline.coverage * 100).toFixed(1)}
+                                  %
+                                </td>
+                                <td>
+                                  {(profile.june.coverage * 100).toFixed(1)}%
+                                </td>
+                              </tr>
+                              <tr>
+                                <td>Stability</td>
+                                <td>{profile.baseline.stability}</td>
+                                <td>{profile.june.stability}</td>
+                              </tr>
+                              <tr>
+                                <td>Silhouette</td>
+                                <td>{profile.baseline.silhouette ?? "—"}</td>
+                                <td>{profile.june.silhouette ?? "—"}</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                          <p>
+                            Coverage is the share of displayed reports grouped.
+                            Stability measures agreement after removing cells.
+                            These benchmarks stay fixed when you filter.
+                          </p>
+                          <button
+                            className="outline full"
+                            onClick={() => {
+                              invalidate();
+                              applyProfile(src.city);
+                            }}
+                          >
+                            Restore city settings
+                          </button>
+                        </div>
+                      )}
                       <button
                         className="outline full"
                         onClick={() => open("Chicago study")}
@@ -758,7 +908,7 @@ function App() {
                                   background: palette[z.id % palette.length],
                                 }}
                               />
-                              Zone {z.id + 1} · {z.count}
+                              {geo.place(z) || "Zone " + (z.id + 1)} · {z.count}
                               <b>
                                 {z.metres == null
                                   ? "No pair"
@@ -827,7 +977,9 @@ function App() {
                   dark,
                   report: zone,
                   reset,
-                  local: !c,
+                  geo,
+                  dx: src.data.dx,
+                  dy: src.data.dy,
                 }}
               />
             )}
@@ -848,8 +1000,51 @@ function App() {
                   {period(month)} ·{" "}
                   {"cells" in selected ? "Cluster" : "Grid centre"}
                 </small>
-                <strong>{fmt(selected.count)} reports</strong>
-                <span>{fmtPos(selected)}</span>
+                <strong>{selectedName || c?.name || "Selected cell"}</strong>
+                <span>{[c?.name, c?.country].filter(Boolean).join(" · ")}</span>
+                <b>
+                  {fmt(selected.count)} reports ·{" "}
+                  {"cells" in selected
+                    ? String(selected.cells) + " cells"
+                    : Math.round(data!.dy * 111195) +
+                      " × " +
+                      Math.round(
+                        data!.dx *
+                          111195 *
+                          Math.cos((selected.lat * Math.PI) / 180),
+                      ) +
+                      " m grid"}
+                </b>
+                {selectedArea && !("cells" in selected) && (
+                  <span>
+                    {fmt(selectedArea.count)} mapped in area ·{" "}
+                    {selectedArea.cells.length} cells
+                  </span>
+                )}
+                {localBreakdown.length > 0 && (
+                  <span className="localTypes">
+                    {localBreakdown
+                      .map(([name, n]) => name + " " + fmt(n))
+                      .join(" · ")}
+                  </span>
+                )}
+                <span>
+                  {fmtPos(selected)}{" "}
+                  {c && (
+                    <a
+                      href={
+                        "https://www.openstreetmap.org/#map=16/" +
+                        selected.lat +
+                        "/" +
+                        selected.lng
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Street map ↗
+                    </a>
+                  )}
+                </span>
                 {paired && (
                   <p>
                     {paired.count} in {period(previous)} ·{" "}
@@ -1100,6 +1295,21 @@ function App() {
         {modal === "Methods" && (
           <>
             <h3>How to read the city maps</h3>
+            <p>
+              Areas group visible grid cells by the neighbourhood or borough
+              containing their centre. Select an area to zoom to its busiest
+              cell. Boundaries are simplified and may cut across cells.
+              Unmatched cells retain their grid footprint. London covers only a
+              small part of each borough. The colours rank mapped counts within
+              this selection, without population adjustment.
+            </p>
+            <p>
+              Boundaries from the City of Chicago and{" "}
+              <a href="https://insideairbnb.com/get-the-data/">Inside Airbnb</a>
+              . DBSCAN defaults are tuned for each archive on earlier months.
+              June 2024 is an exploratory comparison, not a predictive accuracy
+              test.
+            </p>
             <p>
               Heat smooths visible counts over neighbouring cell centres.
               Colours are relative to the selected month and category, not
