@@ -19,6 +19,33 @@ client = TestClient(app)
 
 
 class Backend(unittest.TestCase):
+    def test_district_snapshots(self):
+        for city, size in dict(
+            paris=20, lyon=9, marseille=16, berlin=12, madrid=21, tokyo=49, seoul=25
+        ).items():
+            with self.subTest(city=city):
+                raw = Path(f"public/districts/{city}.txt").read_bytes()
+                data = json.loads(gzip.decompress(base64.b64decode(raw, validate=True)))
+                names = {
+                    name
+                    for name, geom, anchor in data["parts"]
+                    if geom["type"] in ("Polygon", "MultiPolygon") and len(anchor) == 2
+                }
+                self.assertEqual(len(names), size)
+                self.assertTrue(data["records"])
+                for year, rows in data["records"].items():
+                    self.assertEqual(names, set(rows))
+                    for name, values in rows.items():
+                        self.assertEqual(len(values), len(data["cats"]))
+                        self.assertTrue(all(x is None or x >= 0 for x in values))
+                        if city == "seoul":
+                            self.assertEqual(values[0], sum(values[1:]))
+                        if city == "tokyo":
+                            children = data["detail"][year][name]
+                            self.assertEqual(
+                                values, list(map(sum, zip(*children.values())))
+                            )
+
     def test_city_profiles(self):
         from scripts.calibrate import read, assess
 

@@ -1,3 +1,4 @@
+import { Districts, DistrictCity } from "./Districts";
 import { cityPeriod } from "./data";
 import { useAreas, polygon } from "./places";
 import profiles from "./profiles.json";
@@ -67,7 +68,8 @@ const total = (d: Data, m: string, c: string) =>
     0,
   );
 function App() {
-  const [screen, view] = useState<"world" | "atlas" | "india">(
+  const [districtCity, openDistrict] = useState<DistrictCity>("paris");
+  const [screen, view] = useState<"world" | "atlas" | "india" | "districts">(
     location.pathname === "/workspace" ? "atlas" : "world",
   );
   function travel(next: "world" | "atlas" | "india") {
@@ -466,6 +468,9 @@ function App() {
             <Globe2 />
             Globe
           </button>
+          {screen === "districts" && (
+            <button aria-pressed="true" disabled>Districts</button>
+          )}
           {screen === "india" && (
             <button aria-pressed="true" onClick={() => travel("india")}>
               India
@@ -518,8 +523,20 @@ function App() {
           </button>
         </div>
       </header>
-      {screen === "world" ? (
+      {screen === "districts" ? (
+        <Districts
+          city={districtCity}
+          key={districtCity}
+          go={openDistrict}
+          dark={dark}
+          back={() => travel("world")}
+        />
+      ) : screen === "world" ? (
         <Globe
+          openDistrict={(id) => {
+            openDistrict(id);
+            view("districts");
+          }}
           dark={dark}
           select={(id) => (id === "india" ? travel("india") : sample(id))}
           busy={busy}

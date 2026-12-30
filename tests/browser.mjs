@@ -11,7 +11,7 @@ try {
   const errors = [];
   p.on("pageerror", (e) => {
     errors.push(e.message);
-    console.log(e.message);
+    console.log(e.stack);
   });
   p.on("console", (e) => {
     if (e.type() === "error" && !e.text().includes("Failed to load"))
@@ -39,6 +39,47 @@ try {
   await click("Japan");
   await p.getByText(/Tokyo prefecture/).waitFor();
   await shot("jp");
+  await p
+    .locator(".districtLink:visible")
+    .filter({ hasText: "Tokyo district map" })
+    .click();
+  for (const [city, n] of Object.entries({
+    tokyo: 49,
+    berlin: 12,
+    seoul: 25,
+    madrid: 21,
+    lyon: 9,
+    marseille: 16,
+    paris: 20,
+  })) {
+    if (city !== "tokyo")
+      await p.getByLabel("District city").selectOption(city);
+    await p
+      .locator(".districtRow")
+      .nth(n - 1)
+      .waitFor();
+    assert.equal(await p.locator(".districtRow").count(), n);
+    assert.equal(
+      await p.locator(".districtView .leaflet-overlay-pane path").count(),
+      n,
+    );
+    await shot(city);
+    await p.locator(".districtRow").first().click();
+    await p.locator(".districtDetail").waitFor();
+    if (city === "berlin" || city === "tokyo")
+      await p.locator(".subplaces").waitFor();
+    await p.getByLabel("District measure").selectOption("1");
+    await p.getByLabel("District period").selectOption({ index: 0 });
+    await click("Fit city");
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.getByLabel("Search districts").fill("18e");
+  await p.locator(".districtRow").first().click();
+  await p.waitForTimeout(550);
+  await shot("parMobile");
+  await p.setViewportSize({ width: 1440, height: 920 });
+  await p.locator("nav").getByText("Globe").click();
+  await p.locator(".countryList").getByText("Japan", { exact: true }).click();
   for (const country of [
     "South Korea",
     "Germany",

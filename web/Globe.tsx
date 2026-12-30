@@ -1,3 +1,4 @@
+import { districtCities, DistrictCity } from "./Districts";
 import { countriesInfo, Context } from "./Context";
 import { cityPeriod } from "./data";
 import { useEffect, useRef, useState } from "react";
@@ -99,12 +100,14 @@ const places = archives.map((id) => ({
   code: id,
 }));
 export default function Globe({
+  openDistrict,
   select,
   busy,
   error,
   upload,
   dark,
 }: {
+  openDistrict: (id: DistrictCity) => void;
   select: (id: Region) => void;
   busy: string;
   error: string;
@@ -128,8 +131,8 @@ export default function Globe({
     "826": "UK England Wales",
     "410": "Korea Seoul",
     "392": "Tokyo",
-    "724": "Barcelona",
-    "250": "Paris",
+    "724": "Barcelona Madrid",
+    "250": "Paris Marseille Lyon",
     "276": "Berlin",
     "124": "Toronto Vancouver Ontario Alberta Quebec",
     "032": "Rosario Santa Fe Mendoza Córdoba",
@@ -522,7 +525,7 @@ export default function Globe({
         <div className="scroll" ref={scroll}>
           <small>CrimeMosaic / World</small>
           <h1>Incident globe</h1>
-          <p>17 city maps · 10 national series · 1 district atlas</p>
+          <p>17 grid maps · 7 district maps · 10 national series</p>
           <div className="lookup">
             <Search />
             <input
@@ -558,6 +561,20 @@ export default function Globe({
                 </button>
               ))}
             </div>
+          )}
+          {!focus && !active && (
+            <details className="cityMenu">
+              <summary>Explore district maps</summary>
+              {Object.entries(districtCities).map(([id, v]) => (
+                <button
+                  className="districtLink"
+                  key={id}
+                  onClick={() => openDistrict(id as DistrictCity)}
+                >
+                  {v.name} · {v.count} areas <ArrowUpRight />
+                </button>
+              ))}
+            </details>
           )}
           <section>
             <div className="line">
@@ -596,6 +613,24 @@ export default function Globe({
                 <ArrowUpRight />
               </button>
             ))}
+            {active &&
+              Object.entries(districtCities)
+                .filter(([, v]) => v.country === active.name)
+                .map(([id, v]) => (
+                  <button
+                    key={id}
+                    className="districtLink"
+                    onClick={() => openDistrict(id as DistrictCity)}
+                  >
+                    <div>
+                      <b>{v.name} district map</b>
+                      <span>
+                        {v.count} areas · {v.years}
+                      </span>
+                    </div>
+                    <ArrowUpRight />
+                  </button>
+                ))}
             {active && countriesInfo[active.code] && (
               <Context key={active.code} id={active.code} />
             )}

@@ -53,6 +53,22 @@ Use 0.003° cells in Bengaluru and 0.005° cells elsewhere in Karnataka. These s
 
 **Press extracts** · The linked sources in [Context.tsx](web/Context.tsx) supply individual published statistics for Delhi, Tokyo, Seoul, Paris, Berlin and Barcelona. Dates, jurisdiction and offence types differ. They are manually curated context, excluded from heatmaps and clustering.
 
+## District maps
+
+Colour groups rank available counts within a city, period and measure. Grey marks missing or withheld figures. Population, foot traffic and reporting practices vary across districts. A shaded polygon gives no information about individual addresses or personal risk. Local breakdowns appear as tables where the source provides figures below the mapped level.
+
+| Map | Coverage | What the records measure |
+| --- | --- | --- |
+| Paris, Lyon and Marseille | 45 arrondissements, 2016–25 | Five [SSMSI](https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales) measures joined to [municipal boundaries](https://geo.api.gouv.fr/) by code. Only released figures are shown. |
+| Berlin | 12 districts, 2022–25 | [Police atlas](https://www.berlin.de/polizei/service/kriminalitaetsatlas/) offence counts and local reporting areas. Citywide reports without district assignments are excluded. |
+| Madrid | 21 districts, 2024 | [Municipal police actions](https://datos.madrid.es/dataset/212616-0-policia-estadisticas) in January, March, May–August and November. The other five monthly downloads were unavailable. No annual estimate is inferred. |
+| Tokyo | 23 wards and 26 cities, 2022–25 | [Metropolitan Police](https://www.keishicho.metro.tokyo.lg.jp/about_mpd/jokyo_tokei/jokyo/ninchikensu.html) counts. The builder checks local sums against each published total. Towns and villages are outside this layer. |
+| Seoul | 25 districts, 2014–24 | Occurrences in five offence categories from a [public transcription](https://github.com/leeseny09/Seoul-Crime-CCTV-Analysis) of [OA-759](https://data.seoul.go.kr/dataList/OA-759/S/1/datasetView.do). Each subtotal is checked against the category sum. |
+
+Berlin, Madrid and Tokyo use simplified September 2026 [Inside Airbnb](https://insideairbnb.com/get-the-data/) boundaries (CC BY 4.0), grouped by district where needed. Seoul uses [2013 KOSTAT boundaries](https://github.com/southkorea/seoul-maps). All periods use the same reference geometry for each city. Historical boundaries may differ.
+
+To rebuild, install requirements-data.txt, save the [district inputs](scripts/district-inputs.json) under their listed names in a private directory, compare SHA-256 checksums and run `python scripts/districts.py private` from the repository root. The site loads one compressed snapshot per city.
+
 ## Reading area colours
 
 The Areas view ranks named areas by the sum of **displayed** cell counts and colours them in five rank bands. Counts are assigned by point-in-polygon at each grid centre. A cell can cross boundaries. Close ranks may receive different colours, and filtering recomputes the bands. Grey includes unmatched cells, which remain in the grid. Areas without a matched cell have no assigned count. A shaded polygon does not establish a uniform level of activity throughout it.

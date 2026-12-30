@@ -10,14 +10,18 @@ Four teammates built the original CrimeMosaic. Each took responsibility for a di
 
 | Contributor | Original contribution |
 | --- | --- |
-| **Ankita** · Machine learning | Designed the model architecture, trained and exported DBSCAN and K-Means models, and integrated inference with FastAPI. |
-| **Kunal** · Backend & data | Built API routes, prepared and validated incoming records, and integrated error logging and utility data. |
-| **Sreemoyee** · Interface & cartography | Designed the landing page and workspace, including how readers see clusters, shifts and trends on the map. |
-| **Krishnendu** · Security & delivery | Worked on request checks, rate limiting and anti-spoofing middleware, tested the application and configured Vercel deployments. |
+| 🐂 **Ankita** · Machine learning | Designed the model architecture, trained and exported DBSCAN and K-Means models, and integrated inference with FastAPI. |
+| 🦂 **Kunal** · Backend & data | Built API routes, prepared and validated incoming records, and integrated error logging and utility data. |
+| 📖 **Sreemoyee** · Interface & cartography | Designed the landing page and workspace, including how readers see clusters, shifts and trends on the map. |
+| 🖊️ **Krishnendu** · Security & delivery | Worked on request checks, rate limiting and anti-spoofing middleware, tested the application and configured Vercel deployments. |
 
 The current edition runs clustering directly in Python. See [how the algorithms work](METHODS.md#cluster-lab).
 
 ## Field guide
+
+Open **Globe → Explore district maps** to see 152 areas across Paris, Lyon, Marseille, Berlin, Madrid, Tokyo and Seoul. Try Tokyo, select Shinjuku and change the year or offence category. Search the local breakdown or export the district layer as GeoJSON. Berlin also includes smaller reporting areas.
+
+The [district guide](METHODS.md#district-maps) lists coverage and sources. Madrid shows municipal police activity for seven months in 2024. Grey areas have no published figure for that selection.
 
 **Start in Bengaluru.** Select India on the globe, then Bengaluru. The 2023 heatmap groups FIR records in roughly 334 × 325 metre cells. Choose **Areas** to explore the ward map, search a ward by name or number, and select a row to inspect its busiest displayed cell. The 2017–22 district atlas remains a separate dataset.
 

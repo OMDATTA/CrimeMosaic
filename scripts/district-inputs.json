@@ -1,0 +1,78 @@
+{
+  "de.xlsx": {
+    "url": "https://www.berlin.de/polizei/_assets/dienststellen/lka/fallzahlen_hz-2016-2025.xlsx?ts=1790656142",
+    "sha256": "8f02cee9b1b0709eb06e39bebfe8751f69058ca535f1d1bfb86e006261f872bc"
+  },
+  "fr.gz": {
+    "url": "https://static.data.gouv.fr/resources/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales/20260709-115942/donnee-data.gouv-2025-geographie2026-produit-le2026-06-25.csv.gz",
+    "sha256": "bb17d7c142c96da85297071c8505c1fde32779909cd1f7463c0421a43ec2ee74"
+  },
+  "R4": {
+    "url": "https://www.keishicho.metro.tokyo.lg.jp/about_mpd/jokyo_tokei/jokyo/ninchikensu.files/R4.csv",
+    "sha256": "861de1e509cdf53d623274072b603681f24390867fad7637451491bcc04214cd"
+  },
+  "R5": {
+    "url": "https://www.keishicho.metro.tokyo.lg.jp/about_mpd/jokyo_tokei/jokyo/ninchikensu.files/R5.csv",
+    "sha256": "24530686a1d3872a471931f4a39f0347f9e606e902374ef99713befd0a4baed3"
+  },
+  "R6": {
+    "url": "https://www.keishicho.metro.tokyo.lg.jp/about_mpd/jokyo_tokei/jokyo/ninchikensu.files/R6.csv",
+    "sha256": "e8758aa0c684aa819f1f701c2a0d8e350143605323808ea1e11d815a6d75045c"
+  },
+  "R7": {
+    "url": "https://www.keishicho.metro.tokyo.lg.jp/about_mpd/jokyo_tokei/jokyo/ninchikensu.files/R7.csv",
+    "sha256": "49594b704e4c34b3b7114910f3538718bf17e93ae258729bd09cf2bfb169cbd5"
+  },
+  "berlin": {
+    "url": "https://data.insideairbnb.com/germany/be/berlin/2026-09-19/visualisations/neighbourhoods.geojson",
+    "sha256": "b2941e38593025425d23209ff457e17a3da2afd45502fd288675bec1727708bd"
+  },
+  "madrid": {
+    "url": "https://data.insideairbnb.com/spain/comunidad-de-madrid/madrid/2026-09-17/visualisations/neighbourhoods.geojson",
+    "sha256": "eba4e3ba50a30adb95ae71b83c1ac0d1ace3e18d06c77db26230bd7195ca8c6d"
+  },
+  "tokyo": {
+    "url": "https://data.insideairbnb.com/japan/kant%C5%8D/tokyo/2026-09-25/visualisations/neighbourhoods.geojson",
+    "sha256": "db92de9aed8947b55b734e936bc80f54ba9b7080fe2a59830fc73f0a34e85ea6"
+  },
+  "Noviembre.xlsx": {
+    "url": "https://datos.madrid.es/dataset/212616-0-policia-estadisticas/resource/212616-13-policia-estadisticas-xlsx/download/212616-13-policia-estadisticas-xlsx.xlsx",
+    "sha256": "538e0b9a195e236891e99685cbd66f6ebc8cfa6116b7aec4e363ca1c94246f9f"
+  },
+  "Agosto.xlsx": {
+    "url": "https://datos.madrid.es/dataset/212616-0-policia-estadisticas/resource/212616-43-policia-estadisticas-xlsx/download/212616-43-policia-estadisticas-xlsx.xlsx",
+    "sha256": "8a903657cfdedd724c6fc090a515dd2d13724d7913217d51885dbd1e66e412c3"
+  },
+  "Junio.xlsx": {
+    "url": "https://datos.madrid.es/dataset/212616-0-policia-estadisticas/resource/212616-62-policia-estadisticas-xlsx/download/212616-62-policia-estadisticas-xlsx.xlsx",
+    "sha256": "77ad24bf29a0ec6205caf8653eb59f401ed75e32d9651bb727ebb779f22ffc52"
+  },
+  "Mayo.xlsx": {
+    "url": "https://datos.madrid.es/dataset/212616-0-policia-estadisticas/resource/212616-69-policia-estadisticas-xlsx/download/212616-69-policia-estadisticas-xlsx.xlsx",
+    "sha256": "ff2ab5be8cb3e9efae9f7d187e1192ae272757e870cf9d3f47ff15501f1db21f"
+  },
+  "Marzo.xlsx": {
+    "url": "https://datos.madrid.es/dataset/212616-0-policia-estadisticas/resource/212616-87-policia-estadisticas-xlsx/download/212616-87-policia-estadisticas-xlsx.xlsx",
+    "sha256": "05ba6a1d4a940576ceee8ceae4ce694f7176be6bb46bc7ec49d94d966ab2af71"
+  },
+  "Enero.xlsx": {
+    "url": "https://datos.madrid.es/dataset/212616-0-policia-estadisticas/resource/212616-114-policia-estadisticas-xlsx/download/212616-114-policia-estadisticas-xlsx.xlsx",
+    "sha256": "b0d00fb1162eeb41ccb1ce06aba7c8fb48c9f291c691a81573f1877454434c63"
+  },
+  "Julio.xlsx": {
+    "url": "https://datos.madrid.es/dataset/212616-0-policia-estadisticas/resource/212616-128-policia-estadisticas-xlsx/download/212616-128-policia-estadisticas-xlsx.xlsx",
+    "sha256": "0e28db3f4319fe0251b0ac1ad0fbb184439c35c25d3000d7d5b656e79ca95bb5"
+  },
+  "seoul": {
+    "url": "https://raw.githubusercontent.com/southkorea/seoul-maps/master/kostat/2013/json/seoul_municipalities_geo_simple.json",
+    "sha256": "2bb208614451c9f2a096cd62204063d6b27e57dcb7650a35ac19c06f1a84eb03"
+  },
+  "k2.zip": {
+    "url": "https://codeload.github.com/leeseny09/Seoul-Crime-CCTV-Analysis/zip/refs/heads/main",
+    "sha256": "763758513efdc4d97929143a793e3e6087002de895df52984d057004bbe55d4e"
+  },
+  "frarr2": {
+    "url": "https://geo.api.gouv.fr/communes?type=arrondissement-municipal&format=geojson&geometry=contour",
+    "sha256": "7b977d6bca21ab6399c8ce465c1b15f7e17f92516b79593ac16b77eb26438c98"
+  }
+}
