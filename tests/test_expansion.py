@@ -15,6 +15,8 @@ def unpack(path):
 class Expansion(unittest.TestCase):
     def test_geography(self):
         countries = unpack("public/cities.txt")
+        world = json.loads(Path("web/countryIndex.json").read_text())
+        self.assertEqual(set(countries), {c["code"] for c in world})
         for code, count in {"356": 36, "840": 51, "392": 47, "276": 16}.items():
             self.assertEqual(len(countries[code]), count)
         self.assertIn("", countries["410"])

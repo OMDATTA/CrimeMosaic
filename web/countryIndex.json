@@ -1,0 +1,1227 @@
+[
+  {
+    "code": "020",
+    "name": "Andorra",
+    "center": [1.5211, 42.5078]
+  },
+  {
+    "code": "784",
+    "name": "United Arab Emirates",
+    "center": [55.3093, 25.0772]
+  },
+  {
+    "code": "004",
+    "name": "Afghanistan",
+    "center": [69.9204, 33.3395]
+  },
+  {
+    "code": "028",
+    "name": "Antigua and Barbuda",
+    "center": [-61.8433, 17.121]
+  },
+  {
+    "code": "660",
+    "name": "Anguilla",
+    "center": [-63.0578, 18.217]
+  },
+  {
+    "code": "008",
+    "name": "Albania",
+    "center": [19.8187, 41.3274]
+  },
+  {
+    "code": "051",
+    "name": "Armenia",
+    "center": [44.5126, 40.1776]
+  },
+  {
+    "code": "024",
+    "name": "Angola",
+    "center": [20.3915, -9.6608]
+  },
+  {
+    "code": "032",
+    "name": "Argentina",
+    "center": [-57.5562, -38.0004]
+  },
+  {
+    "code": "016",
+    "name": "American Samoa",
+    "center": [-170.7025, -14.2781]
+  },
+  {
+    "code": "040",
+    "name": "Austria",
+    "center": [16.3721, 48.2085]
+  },
+  {
+    "code": "036",
+    "name": "Australia",
+    "center": [130.8418, -12.4611]
+  },
+  {
+    "code": "533",
+    "name": "Aruba",
+    "center": [-70.027, 12.524]
+  },
+  {
+    "code": "248",
+    "name": "Aland Islands",
+    "center": [19.9348, 60.0973]
+  },
+  {
+    "code": "031",
+    "name": "Azerbaijan",
+    "center": [49.892, 40.3777]
+  },
+  {
+    "code": "070",
+    "name": "Bosnia and Herzegovina",
+    "center": [18.3564, 43.8486]
+  },
+  {
+    "code": "052",
+    "name": "Barbados",
+    "center": [-59.6202, 13.1073]
+  },
+  {
+    "code": "050",
+    "name": "Bangladesh",
+    "center": [89.2517, 25.7466]
+  },
+  {
+    "code": "056",
+    "name": "Belgium",
+    "center": [4.3488, 50.8505]
+  },
+  {
+    "code": "854",
+    "name": "Burkina Faso",
+    "center": [-0.6153, 12.2492]
+  },
+  {
+    "code": "100",
+    "name": "Bulgaria",
+    "center": [23.3241, 42.6975]
+  },
+  {
+    "code": "048",
+    "name": "Bahrain",
+    "center": [50.6119, 26.2572]
+  },
+  {
+    "code": "108",
+    "name": "Burundi",
+    "center": [29.3614, -3.3819]
+  },
+  {
+    "code": "204",
+    "name": "Benin",
+    "center": [2.4183, 6.3654]
+  },
+  {
+    "code": "652",
+    "name": "Saint Barthelemy",
+    "center": [-62.851, 17.895]
+  },
+  {
+    "code": "060",
+    "name": "Bermuda",
+    "center": [-64.8092, 32.2657]
+  },
+  {
+    "code": "096",
+    "name": "Brunei",
+    "center": [114.9401, 4.8903]
+  },
+  {
+    "code": "068",
+    "name": "Bolivia",
+    "center": [-63.1812, -17.7863]
+  },
+  {
+    "code": "535",
+    "name": "Bonaire, Saint Eustatius and Saba",
+    "center": [-68.2667, 12.15]
+  },
+  {
+    "code": "076",
+    "name": "Brazil",
+    "center": [-34.8631, -7.115]
+  },
+  {
+    "code": "044",
+    "name": "Bahamas",
+    "center": [-77.3431, 25.0582]
+  },
+  {
+    "code": "064",
+    "name": "Bhutan",
+    "center": [89.6419, 27.4661]
+  },
+  {
+    "code": "072",
+    "name": "Botswana",
+    "center": [22.45, -26.05]
+  },
+  {
+    "code": "112",
+    "name": "Belarus",
+    "center": [23.8289, 53.6758]
+  },
+  {
+    "code": "084",
+    "name": "Belize",
+    "center": [-88.1976, 17.4995]
+  },
+  {
+    "code": "124",
+    "name": "Canada",
+    "center": [-123.1193, 49.2497]
+  },
+  {
+    "code": "166",
+    "name": "Cocos Islands",
+    "center": [96.8225, -12.1568]
+  },
+  {
+    "code": "180",
+    "name": "Democratic Republic of the Congo",
+    "center": [25.191, 0.5153]
+  },
+  {
+    "code": "140",
+    "name": "Central African Republic",
+    "center": [25.1361, 5.0314]
+  },
+  {
+    "code": "178",
+    "name": "Republic of the Congo",
+    "center": [13.3498, -3.6819]
+  },
+  {
+    "code": "756",
+    "name": "Switzerland",
+    "center": [8.55, 47.3667]
+  },
+  {
+    "code": "384",
+    "name": "Ivory Coast",
+    "center": [-7.5538, 7.4125]
+  },
+  {
+    "code": "184",
+    "name": "Cook Islands",
+    "center": [-159.7755, -21.2075]
+  },
+  {
+    "code": "152",
+    "name": "Chile",
+    "center": [-72.1034, -36.6066]
+  },
+  {
+    "code": "120",
+    "name": "Cameroon",
+    "center": [11.5167, 3.8667]
+  },
+  {
+    "code": "156",
+    "name": "China",
+    "center": [103.8399, 36.057]
+  },
+  {
+    "code": "170",
+    "name": "Colombia",
+    "center": [-74.2168, 4.5794]
+  },
+  {
+    "code": "188",
+    "name": "Costa Rica",
+    "center": [-84.0849, 9.9339]
+  },
+  {
+    "code": "192",
+    "name": "Cuba",
+    "center": [-82.383, 23.133]
+  },
+  {
+    "code": "132",
+    "name": "Cabo Verde",
+    "center": [-23.5125, 14.9315]
+  },
+  {
+    "code": "531",
+    "name": "Curacao",
+    "center": [-68.8864, 12.1225]
+  },
+  {
+    "code": "162",
+    "name": "Christmas Island",
+    "center": [105.6791, -10.4217]
+  },
+  {
+    "code": "196",
+    "name": "Cyprus",
+    "center": [33.354, 35.1728]
+  },
+  {
+    "code": "203",
+    "name": "Czechia",
+    "center": [14.4208, 50.088]
+  },
+  {
+    "code": "276",
+    "name": "Germany",
+    "center": [11.0354, 50.9773]
+  },
+  {
+    "code": "262",
+    "name": "Djibouti",
+    "center": [43.145, 11.589]
+  },
+  {
+    "code": "208",
+    "name": "Denmark",
+    "center": [12.5655, 55.6759]
+  },
+  {
+    "code": "212",
+    "name": "Dominica",
+    "center": [-61.3881, 15.3017]
+  },
+  {
+    "code": "214",
+    "name": "Dominican Republic",
+    "center": [-69.8923, 18.4719]
+  },
+  {
+    "code": "012",
+    "name": "Algeria",
+    "center": [3.4099, 36.7274]
+  },
+  {
+    "code": "218",
+    "name": "Ecuador",
+    "center": [-78.1203, -2.3074]
+  },
+  {
+    "code": "233",
+    "name": "Estonia",
+    "center": [24.7535, 59.437]
+  },
+  {
+    "code": "818",
+    "name": "Egypt",
+    "center": [31.1669, 30.9706]
+  },
+  {
+    "code": "232",
+    "name": "Eritrea",
+    "center": [38.9318, 15.3381]
+  },
+  {
+    "code": "724",
+    "name": "Spain",
+    "center": [-5.985, 37.389]
+  },
+  {
+    "code": "231",
+    "name": "Ethiopia",
+    "center": [42.8, 9.35]
+  },
+  {
+    "code": "246",
+    "name": "Finland",
+    "center": [21.6158, 63.096]
+  },
+  {
+    "code": "242",
+    "name": "Fiji",
+    "center": [178.5131, -18.0705]
+  },
+  {
+    "code": "238",
+    "name": "Falkland Islands",
+    "center": [-57.857, -51.6938]
+  },
+  {
+    "code": "583",
+    "name": "Micronesia",
+    "center": [151.8414, 7.4465]
+  },
+  {
+    "code": "234",
+    "name": "Faroe Islands",
+    "center": [-6.7716, 62.0097]
+  },
+  {
+    "code": "250",
+    "name": "France",
+    "center": [-0.5805, 44.8412]
+  },
+  {
+    "code": "266",
+    "name": "Gabon",
+    "center": [10.9818, -2.9332]
+  },
+  {
+    "code": "826",
+    "name": "United Kingdom",
+    "center": [-1.55, 53.8]
+  },
+  {
+    "code": "308",
+    "name": "Grenada",
+    "center": [-61.7523, 12.0529]
+  },
+  {
+    "code": "268",
+    "name": "Georgia",
+    "center": [44.8341, 41.6914]
+  },
+  {
+    "code": "254",
+    "name": "French Guiana",
+    "center": [-52.3346, 4.9381]
+  },
+  {
+    "code": "831",
+    "name": "Guernsey",
+    "center": [-2.5353, 49.4598]
+  },
+  {
+    "code": "288",
+    "name": "Ghana",
+    "center": [-0.8393, 9.4008]
+  },
+  {
+    "code": "292",
+    "name": "Gibraltar",
+    "center": [-5.3526, 36.1447]
+  },
+  {
+    "code": "304",
+    "name": "Greenland",
+    "center": [-51.0986, 69.2198]
+  },
+  {
+    "code": "270",
+    "name": "Gambia",
+    "center": [-16.6781, 13.4383]
+  },
+  {
+    "code": "324",
+    "name": "Guinea",
+    "center": [-14.6167, 10.65]
+  },
+  {
+    "code": "312",
+    "name": "Guadeloupe",
+    "center": [-61.5051, 16.273]
+  },
+  {
+    "code": "226",
+    "name": "Equatorial Guinea",
+    "center": [9.7658, 1.8639]
+  },
+  {
+    "code": "300",
+    "name": "Greece",
+    "center": [23.7278, 37.9838]
+  },
+  {
+    "code": "239",
+    "name": "South Georgia and the South Sandwich Islands",
+    "center": [-36.5092, -54.2811]
+  },
+  {
+    "code": "320",
+    "name": "Guatemala",
+    "center": [-90.5133, 14.6407]
+  },
+  {
+    "code": "316",
+    "name": "Guam",
+    "center": [144.8391, 13.5178]
+  },
+  {
+    "code": "624",
+    "name": "Guinea-Bissau",
+    "center": [-15.5977, 11.8636]
+  },
+  {
+    "code": "328",
+    "name": "Guyana",
+    "center": [-58.3426, 6.8766]
+  },
+  {
+    "code": "344",
+    "name": "Hong Kong",
+    "center": [114.1747, 22.2783]
+  },
+  {
+    "code": "340",
+    "name": "Honduras",
+    "center": [-87.2068, 14.0818]
+  },
+  {
+    "code": "191",
+    "name": "Croatia",
+    "center": [15.978, 45.8144]
+  },
+  {
+    "code": "332",
+    "name": "Haiti",
+    "center": [-72.3388, 18.5435]
+  },
+  {
+    "code": "348",
+    "name": "Hungary",
+    "center": [19.0404, 47.4984]
+  },
+  {
+    "code": "360",
+    "name": "Indonesia",
+    "center": [100.3543, -0.9492]
+  },
+  {
+    "code": "372",
+    "name": "Ireland",
+    "center": [-6.2489, 53.3331]
+  },
+  {
+    "code": "376",
+    "name": "Israel",
+    "center": [35.2163, 31.769]
+  },
+  {
+    "code": "833",
+    "name": "Isle of Man",
+    "center": [-4.4833, 54.15]
+  },
+  {
+    "code": "356",
+    "name": "India",
+    "center": [77.584, 34.165]
+  },
+  {
+    "code": "086",
+    "name": "British Indian Ocean Territory",
+    "center": [72.3768, -7.2623]
+  },
+  {
+    "code": "368",
+    "name": "Iraq",
+    "center": [42.9879, 36.8661]
+  },
+  {
+    "code": "364",
+    "name": "Iran",
+    "center": [48.6842, 31.319]
+  },
+  {
+    "code": "352",
+    "name": "Iceland",
+    "center": [-21.8954, 64.1355]
+  },
+  {
+    "code": "380",
+    "name": "Italy",
+    "center": [15.6613, 38.1105]
+  },
+  {
+    "code": "832",
+    "name": "Jersey",
+    "center": [-2.1049, 49.188]
+  },
+  {
+    "code": "388",
+    "name": "Jamaica",
+    "center": [-76.7936, 17.997]
+  },
+  {
+    "code": "400",
+    "name": "Jordan",
+    "center": [35.945, 31.9552]
+  },
+  {
+    "code": "392",
+    "name": "Japan",
+    "center": [135.1501, 34.2152]
+  },
+  {
+    "code": "404",
+    "name": "Kenya",
+    "center": [34.2881, 0.0607]
+  },
+  {
+    "code": "417",
+    "name": "Kyrgyzstan",
+    "center": [69.5276, 39.8389]
+  },
+  {
+    "code": "116",
+    "name": "Cambodia",
+    "center": [104.916, 11.5625]
+  },
+  {
+    "code": "296",
+    "name": "Kiribati",
+    "center": [172.977, 1.3278]
+  },
+  {
+    "code": "174",
+    "name": "Comoros",
+    "center": [43.2551, -11.7022]
+  },
+  {
+    "code": "659",
+    "name": "Saint Kitts and Nevis",
+    "center": [-62.725, 17.2955]
+  },
+  {
+    "code": "408",
+    "name": "North Korea",
+    "center": [125.7543, 39.0339]
+  },
+  {
+    "code": "410",
+    "name": "South Korea",
+    "center": [126.978, 37.566]
+  },
+  {
+    "code": "0",
+    "name": "Kosovo",
+    "center": [21.1669, 42.6727]
+  },
+  {
+    "code": "414",
+    "name": "Kuwait",
+    "center": [48.0839, 29.0769]
+  },
+  {
+    "code": "136",
+    "name": "Cayman Islands",
+    "center": [-81.3744, 19.2866]
+  },
+  {
+    "code": "398",
+    "name": "Kazakhstan",
+    "center": [51.1739, 43.6611]
+  },
+  {
+    "code": "418",
+    "name": "Laos",
+    "center": [102.6, 17.9667]
+  },
+  {
+    "code": "422",
+    "name": "Lebanon",
+    "center": [35.5016, 33.8933]
+  },
+  {
+    "code": "662",
+    "name": "Saint Lucia",
+    "center": [-60.95, 14.0667]
+  },
+  {
+    "code": "438",
+    "name": "Liechtenstein",
+    "center": [9.5087, 47.165]
+  },
+  {
+    "code": "144",
+    "name": "Sri Lanka",
+    "center": [79.8487, 6.9355]
+  },
+  {
+    "code": "430",
+    "name": "Liberia",
+    "center": [-10.7969, 6.3005]
+  },
+  {
+    "code": "426",
+    "name": "Lesotho",
+    "center": [27.4833, -29.3167]
+  },
+  {
+    "code": "440",
+    "name": "Lithuania",
+    "center": [25.2798, 54.6892]
+  },
+  {
+    "code": "442",
+    "name": "Luxembourg",
+    "center": [6.1327, 49.6098]
+  },
+  {
+    "code": "428",
+    "name": "Latvia",
+    "center": [24.1059, 56.946]
+  },
+  {
+    "code": "434",
+    "name": "Libya",
+    "center": [23.9538, 32.0896]
+  },
+  {
+    "code": "504",
+    "name": "Morocco",
+    "center": [-11.6719, 26.7384]
+  },
+  {
+    "code": "492",
+    "name": "Monaco",
+    "center": [7.4215, 43.7372]
+  },
+  {
+    "code": "498",
+    "name": "Moldova",
+    "center": [28.8594, 47.009]
+  },
+  {
+    "code": "499",
+    "name": "Montenegro",
+    "center": [19.2631, 42.4412]
+  },
+  {
+    "code": "663",
+    "name": "Saint Martin",
+    "center": [-63.0536, 18.1048]
+  },
+  {
+    "code": "450",
+    "name": "Madagascar",
+    "center": [49.4023, -18.1492]
+  },
+  {
+    "code": "584",
+    "name": "Marshall Islands",
+    "center": [171.3803, 7.0897]
+  },
+  {
+    "code": "807",
+    "name": "North Macedonia",
+    "center": [21.4314, 41.9965]
+  },
+  {
+    "code": "466",
+    "name": "Mali",
+    "center": [-5.6665, 11.3176]
+  },
+  {
+    "code": "104",
+    "name": "Myanmar",
+    "center": [96.1561, 16.8053]
+  },
+  {
+    "code": "496",
+    "name": "Mongolia",
+    "center": [91.6419, 48.0056]
+  },
+  {
+    "code": "446",
+    "name": "Macao",
+    "center": [113.5461, 22.2006]
+  },
+  {
+    "code": "580",
+    "name": "Northern Mariana Islands",
+    "center": [145.7545, 15.2123]
+  },
+  {
+    "code": "474",
+    "name": "Martinique",
+    "center": [-61.0742, 14.6037]
+  },
+  {
+    "code": "478",
+    "name": "Mauritania",
+    "center": [-12.4713, 22.7354]
+  },
+  {
+    "code": "500",
+    "name": "Montserrat",
+    "center": [-62.2106, 16.7918]
+  },
+  {
+    "code": "470",
+    "name": "Malta",
+    "center": [14.4156, 35.9506]
+  },
+  {
+    "code": "480",
+    "name": "Mauritius",
+    "center": [57.4989, -20.1619]
+  },
+  {
+    "code": "462",
+    "name": "Maldives",
+    "center": [73.5092, 4.1752]
+  },
+  {
+    "code": "454",
+    "name": "Malawi",
+    "center": [33.7873, -13.9669]
+  },
+  {
+    "code": "484",
+    "name": "Mexico",
+    "center": [-98.2846, 26.08]
+  },
+  {
+    "code": "458",
+    "name": "Malaysia",
+    "center": [100.3709, 5.5882]
+  },
+  {
+    "code": "508",
+    "name": "Mozambique",
+    "center": [33.6442, -25.0519]
+  },
+  {
+    "code": "516",
+    "name": "Namibia",
+    "center": [16.6477, -20.4637]
+  },
+  {
+    "code": "540",
+    "name": "New Caledonia",
+    "center": [166.4488, -22.2741]
+  },
+  {
+    "code": "562",
+    "name": "Niger",
+    "center": [3.1937, 13.049]
+  },
+  {
+    "code": "574",
+    "name": "Norfolk Island",
+    "center": [167.9663, -29.0546]
+  },
+  {
+    "code": "566",
+    "name": "Nigeria",
+    "center": [4.1975, 12.4539]
+  },
+  {
+    "code": "558",
+    "name": "Nicaragua",
+    "center": [-86.2504, 12.1328]
+  },
+  {
+    "code": "528",
+    "name": "The Netherlands",
+    "center": [4.4792, 51.9225]
+  },
+  {
+    "code": "578",
+    "name": "Norway",
+    "center": [23.2717, 69.9689]
+  },
+  {
+    "code": "524",
+    "name": "Nepal",
+    "center": [85.3206, 27.7017]
+  },
+  {
+    "code": "520",
+    "name": "Nauru",
+    "center": [166.9125, -0.5254]
+  },
+  {
+    "code": "570",
+    "name": "Niue",
+    "center": [-169.9196, -19.0529]
+  },
+  {
+    "code": "554",
+    "name": "New Zealand",
+    "center": [172.6333, -43.5333]
+  },
+  {
+    "code": "512",
+    "name": "Oman",
+    "center": [54.0924, 17.015]
+  },
+  {
+    "code": "591",
+    "name": "Panama",
+    "center": [-79.5197, 8.9936]
+  },
+  {
+    "code": "604",
+    "name": "Peru",
+    "center": [-80.4426, -3.5559]
+  },
+  {
+    "code": "258",
+    "name": "French Polynesia",
+    "center": [-149.6035, -17.5593]
+  },
+  {
+    "code": "598",
+    "name": "Papua New Guinea",
+    "center": [143.6323, -3.5496]
+  },
+  {
+    "code": "608",
+    "name": "Philippines",
+    "center": [125.0047, 11.2433]
+  },
+  {
+    "code": "586",
+    "name": "Pakistan",
+    "center": [74.3507, 31.558]
+  },
+  {
+    "code": "616",
+    "name": "Poland",
+    "center": [21.0118, 52.2298]
+  },
+  {
+    "code": "666",
+    "name": "Saint Pierre and Miquelon",
+    "center": [-56.1773, 46.7791]
+  },
+  {
+    "code": "612",
+    "name": "Pitcairn",
+    "center": [-130.1015, -25.066]
+  },
+  {
+    "code": "630",
+    "name": "Puerto Rico",
+    "center": [-66.1057, 18.4663]
+  },
+  {
+    "code": "275",
+    "name": "Palestinian Territory",
+    "center": [34.4667, 31.5016]
+  },
+  {
+    "code": "620",
+    "name": "Portugal",
+    "center": [-9.1498, 38.7251]
+  },
+  {
+    "code": "585",
+    "name": "Palau",
+    "center": [134.4733, 7.3398]
+  },
+  {
+    "code": "600",
+    "name": "Paraguay",
+    "center": [-56.3679, -26.1966]
+  },
+  {
+    "code": "634",
+    "name": "Qatar",
+    "center": [51.531, 25.2855]
+  },
+  {
+    "code": "638",
+    "name": "Reunion",
+    "center": [55.4504, -20.8823]
+  },
+  {
+    "code": "642",
+    "name": "Romania",
+    "center": [24.3667, 44.4333]
+  },
+  {
+    "code": "688",
+    "name": "Serbia",
+    "center": [20.4651, 44.804]
+  },
+  {
+    "code": "643",
+    "name": "Russia",
+    "center": [35.9006, 56.8584]
+  },
+  {
+    "code": "646",
+    "name": "Rwanda",
+    "center": [30.0588, -1.95]
+  },
+  {
+    "code": "682",
+    "name": "Saudi Arabia",
+    "center": [42.6254, 17.1495]
+  },
+  {
+    "code": "090",
+    "name": "Solomon Islands",
+    "center": [159.95, -9.4333]
+  },
+  {
+    "code": "690",
+    "name": "Seychelles",
+    "center": [55.455, -4.62]
+  },
+  {
+    "code": "729",
+    "name": "Sudan",
+    "center": [30.4769, 19.1816]
+  },
+  {
+    "code": "728",
+    "name": "South Sudan",
+    "center": [29.6774, 6.8062]
+  },
+  {
+    "code": "752",
+    "name": "Sweden",
+    "center": [22.1547, 65.5841]
+  },
+  {
+    "code": "702",
+    "name": "Singapore",
+    "center": [103.8501, 1.2897]
+  },
+  {
+    "code": "654",
+    "name": "Saint Helena",
+    "center": [-14.4119, -7.9286]
+  },
+  {
+    "code": "705",
+    "name": "Slovenia",
+    "center": [14.5051, 46.0511]
+  },
+  {
+    "code": "744",
+    "name": "Svalbard and Jan Mayen",
+    "center": [15.6469, 78.2233]
+  },
+  {
+    "code": "703",
+    "name": "Slovakia",
+    "center": [17.1067, 48.1482]
+  },
+  {
+    "code": "694",
+    "name": "Sierra Leone",
+    "center": [-13.2356, 8.4871]
+  },
+  {
+    "code": "674",
+    "name": "San Marino",
+    "center": [12.4817, 43.969]
+  },
+  {
+    "code": "686",
+    "name": "Senegal",
+    "center": [-16.2733, 12.568]
+  },
+  {
+    "code": "706",
+    "name": "Somalia",
+    "center": [43.8894, 4.1213]
+  },
+  {
+    "code": "740",
+    "name": "Suriname",
+    "center": [-56.973, 5.9261]
+  },
+  {
+    "code": "678",
+    "name": "Sao Tome and Principe",
+    "center": [6.7299, 0.3376]
+  },
+  {
+    "code": "222",
+    "name": "El Salvador",
+    "center": [-89.1872, 13.6893]
+  },
+  {
+    "code": "534",
+    "name": "Sint Maarten",
+    "center": [-63.0651, 18.0485]
+  },
+  {
+    "code": "760",
+    "name": "Syria",
+    "center": [36.7578, 35.1318]
+  },
+  {
+    "code": "748",
+    "name": "Eswatini",
+    "center": [31.38, -26.4988]
+  },
+  {
+    "code": "796",
+    "name": "Turks and Caicos Islands",
+    "center": [-72.2521, 21.7825]
+  },
+  {
+    "code": "148",
+    "name": "Chad",
+    "center": [21.5808, 17.1919]
+  },
+  {
+    "code": "260",
+    "name": "French Southern Territories",
+    "center": [70.2194, -49.3492]
+  },
+  {
+    "code": "768",
+    "name": "Togo",
+    "center": [1.2215, 6.1287]
+  },
+  {
+    "code": "764",
+    "name": "Thailand",
+    "center": [99.3331, 9.1401]
+  },
+  {
+    "code": "762",
+    "name": "Tajikistan",
+    "center": [68.779, 38.5358]
+  },
+  {
+    "code": "772",
+    "name": "Tokelau",
+    "center": [-171.848, -9.2005]
+  },
+  {
+    "code": "626",
+    "name": "Timor Leste",
+    "center": [125.5736, -8.5586]
+  },
+  {
+    "code": "795",
+    "name": "Turkmenistan",
+    "center": [52.9552, 40.0222]
+  },
+  {
+    "code": "788",
+    "name": "Tunisia",
+    "center": [10.0982, 33.8815]
+  },
+  {
+    "code": "776",
+    "name": "Tonga",
+    "center": [-175.2011, -21.1368]
+  },
+  {
+    "code": "792",
+    "name": "Turkey",
+    "center": [43.7408, 37.5744]
+  },
+  {
+    "code": "780",
+    "name": "Trinidad and Tobago",
+    "center": [-61.4167, 10.5167]
+  },
+  {
+    "code": "798",
+    "name": "Tuvalu",
+    "center": [179.1942, -8.5243]
+  },
+  {
+    "code": "158",
+    "name": "Taiwan",
+    "center": [121.5264, 25.0531]
+  },
+  {
+    "code": "834",
+    "name": "Tanzania",
+    "center": [39.1979, -6.1639]
+  },
+  {
+    "code": "804",
+    "name": "Ukraine",
+    "center": [34.1108, 44.9572]
+  },
+  {
+    "code": "800",
+    "name": "Uganda",
+    "center": [32.299, 2.7746]
+  },
+  {
+    "code": "840",
+    "name": "United States",
+    "center": [-86.5859, 34.7304]
+  },
+  {
+    "code": "858",
+    "name": "Uruguay",
+    "center": [-55.2377, -34.3759]
+  },
+  {
+    "code": "860",
+    "name": "Uzbekistan",
+    "center": [59.6058, 42.4586]
+  },
+  {
+    "code": "336",
+    "name": "Vatican",
+    "center": [12.4541, 41.9027]
+  },
+  {
+    "code": "670",
+    "name": "Saint Vincent and the Grenadines",
+    "center": [-61.2274, 13.1553]
+  },
+  {
+    "code": "862",
+    "name": "Venezuela",
+    "center": [-63.8697, 10.9577]
+  },
+  {
+    "code": "092",
+    "name": "British Virgin Islands",
+    "center": [-64.6208, 18.4269]
+  },
+  {
+    "code": "850",
+    "name": "U.S. Virgin Islands",
+    "center": [-64.747, 17.7275]
+  },
+  {
+    "code": "704",
+    "name": "Vietnam",
+    "center": [105.6923, 18.6734]
+  },
+  {
+    "code": "548",
+    "name": "Vanuatu",
+    "center": [168.3137, -17.7365]
+  },
+  {
+    "code": "876",
+    "name": "Wallis and Futuna",
+    "center": [-176.1745, -13.2816]
+  },
+  {
+    "code": "882",
+    "name": "Samoa",
+    "center": [-171.7667, -13.8333]
+  },
+  {
+    "code": "887",
+    "name": "Yemen",
+    "center": [52.176, 16.2079]
+  },
+  {
+    "code": "175",
+    "name": "Mayotte",
+    "center": [45.2288, -12.7823]
+  },
+  {
+    "code": "710",
+    "name": "South Africa",
+    "center": [28.0436, -26.2023]
+  },
+  {
+    "code": "894",
+    "name": "Zambia",
+    "center": [28.8943, -11.1998]
+  },
+  {
+    "code": "716",
+    "name": "Zimbabwe",
+    "center": [30.8277, -20.0637]
+  }
+]

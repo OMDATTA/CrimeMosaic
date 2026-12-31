@@ -139,6 +139,16 @@ print(
     sum(len(a) for items in atlas.values() for a in items.values()),
 )
 pack("cities", atlas)
+# Provide a searchable fallback when the globe has no matching geometry.
+world = []
+for iso, name, _, _ in countries.values():
+    if iso in atlas:
+        _, lat, lng, _ = next(iter(atlas[iso].values()))[0]
+        world.append({"code": iso, "name": name.strip(), "center": [lng, lat]})
+Path("web/countryIndex.json").write_text(
+    json.dumps(world, ensure_ascii=False, indent=2) + "\n"
+)
+
 
 countryShapes = defaultdict(lambda: defaultdict(list))
 for sr in shapefile.Reader(sys.argv[2]).iterShapeRecords():

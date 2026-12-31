@@ -1,3 +1,4 @@
+import fallback from "./countryIndex.json";
 import { countriesInfo } from "./Context";
 import { Country, fold } from "./Locator";
 import { useEffect, useRef, useState } from "react";
@@ -43,19 +44,29 @@ const sphere = { type: "Sphere" } as const;
 const pins: Country[] = Object.entries(countriesInfo).map(
   ([code, [name, _, lat, lng]]) => ({ code, name, center: [lng, lat] }),
 );
-const countryList = () =>
-  high.countries
-    .map((f) => ({
-      name: countriesInfo[String(f.id)]?.[0] ?? f.properties.name,
-      center: countriesInfo[String(f.id)]
-        ? ([countriesInfo[String(f.id)][3], countriesInfo[String(f.id)][2]] as [
-            number,
-            number,
-          ])
-        : geoCentroid(f),
-      code: String(f.id),
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+const codeFor = (f: (typeof high.countries)[number]) =>
+  f.id != null
+    ? String(f.id)
+    : f.properties.name === "Kosovo"
+      ? "0"
+      : "map-" + f.properties.name;
+function countryList() {
+  const mapped = high.countries.map((f) => ({
+    name: countriesInfo[codeFor(f)]?.[0] ?? f.properties.name,
+    center: countriesInfo[codeFor(f)]
+      ? ([countriesInfo[codeFor(f)][3], countriesInfo[codeFor(f)][2]] as [
+          number,
+          number,
+        ])
+      : geoCentroid(f),
+    code: codeFor(f),
+  }));
+  const codes = new Set(mapped.map((c) => c.code));
+  for (const c of fallback)
+    if (!codes.has(c.code))
+      mapped.push({ ...c, center: [c.center[0], c.center[1]] });
+  return mapped.sort((a, b) => a.name.localeCompare(b.name));
+}
 export default function Globe({
   enter,
   upload,
@@ -78,6 +89,8 @@ export default function Globe({
     zoom: (factor: number) => {},
   });
   const [countries, update] = useState(countryList);
+  const index = useRef(countries);
+  index.current = countries;
   const aliases: Record<string, string> = {
     "840":
       "USA Washington DC Chicago New York Los Angeles San Francisco California Illinois",
@@ -209,9 +222,9 @@ export default function Globe({
       ctx.stroke();
       for (const f of geo.countries) {
         ctx.fillStyle =
-          highlighted.current && highlighted.current === String(f.id)
+          highlighted.current && highlighted.current === codeFor(f)
             ? "#eabc71"
-            : countriesInfo[String(f.id)]
+            : countriesInfo[codeFor(f)]
               ? "#55b9a4"
               : dark
                 ? "#345b67"
@@ -450,7 +463,7 @@ export default function Globe({
               ? low.countries.find((f) => geoContains(f, p))
               : null;
           setHover(
-            f ? countriesInfo[String(f.id)]?.[0] || f.properties.name : "",
+            f ? countriesInfo[codeFor(f)]?.[0] || f.properties.name : "",
           );
         }
         return;
@@ -496,14 +509,14 @@ export default function Globe({
           const f = high.countries.find((f) => geoContains(f, point));
           if (f)
             activate.current(
-              countryList().find(
+              index.current.find(
                 (c) =>
-                  c.code === String(f.id) &&
+                  c.code === codeFor(f) &&
                   c.name ===
-                    (countriesInfo[String(f.id)]?.[0] || f.properties.name),
+                    (countriesInfo[codeFor(f)]?.[0] || f.properties.name),
               ) || {
                 name: f.properties.name,
-                code: String(f.id),
+                code: codeFor(f),
                 center: point,
               },
             );
