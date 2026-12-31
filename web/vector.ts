@@ -1,12 +1,27 @@
+/// <reference types="vite/client" />
+import { setWorkerUrl } from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-csp-worker.js?url";
 import L from "leaflet";
 import "@maplibre/maplibre-gl-leaflet";
 import "maplibre-gl/dist/maplibre-gl.css";
+// Keep the prebuilt worker outside Vite’s main-thread minification scope.
+setWorkerUrl(workerUrl);
+let available: boolean | undefined;
+function hasWebGL() {
+  if (available === undefined) {
+    const test = document.createElement("canvas").getContext("webgl2");
+    available = !!test;
+    test?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  return available;
+}
 export function vector(
   m: L.Map,
   dark: boolean,
   onError: () => void,
   terrain: boolean,
 ) {
+  if (!hasWebGL()) throw Error("WebGL 2 unavailable");
   const layer = L.maplibreGL({
     style:
       "https://tiles.openfreemap.org/styles/" + (dark ? "dark" : "liberty"),

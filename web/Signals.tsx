@@ -466,8 +466,11 @@ export default function Signals({
     const m = map.current;
     if (!heat || !m) return;
     const layer = L.layerGroup().addTo(m);
+    const radiusRenderer = gps ? L.svg() : undefined;
     if (gps)
       L.circle([gps[1], gps[0]], {
+        className: "privateLocation",
+        renderer: radiusRenderer,
         radius,
         interactive: false,
         color: "#1958bb",
@@ -514,6 +517,7 @@ export default function Signals({
     }
     return () => {
       layer.remove();
+      radiusRenderer?.remove();
     };
   }, [peaks, peak, heat, gps, radius, dx, dy]);
   useEffect(() => {
@@ -683,10 +687,12 @@ export default function Signals({
             />
           </label>
           {gps ? (
-            <p>{text}. Distance is to the cell centre, not an incident.</p>
+            <p className="privateLocation">
+              {text}. Distance is to the cell centre, not an incident.
+            </p>
           ) : (
             <p>
-              Use the GPS crosshair to follow your position. Distances use the
+              Choose Locate me to follow your position. Distances use the
               displayed peaks. A missing peak does not indicate safety.
             </p>
           )}

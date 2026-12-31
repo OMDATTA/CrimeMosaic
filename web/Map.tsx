@@ -74,9 +74,9 @@ export default function AtlasMap({
   const el = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null);
   const { areas, ranked, place } = geo;
-  const [base, baseLayer] = useState("Street"),
+  const [base, baseLayer] = useState("Vector"),
     [device, locate] = useState<Pair | null>(null);
-  const [tiles, setTiles] = useState(true),
+  const [tilesEnabled, setTiles] = useState(true),
     [outline, setOutline] = useState(true),
     [failed, setFailed] = useState(false);
   const [band, chooseBand] = useState(-1);
@@ -104,6 +104,9 @@ export default function AtlasMap({
       : preferred;
   const [position, setPosition] = useState(""),
     [accuracy, setAccuracy] = useState(0);
+  const [privateView, setPrivateView] = useState(false);
+  const tiles = tilesEnabled && !privateView;
+  const priorView = useRef<{ center: L.LatLng; zoom: number } | null>(null);
   const [area, setArea] = useState("");
   const [focus, setFocus] = useState(0);
   useEffect(() => {
@@ -135,9 +138,23 @@ export default function AtlasMap({
     obs.observe(el.current!);
     return () => {
       obs.disconnect();
+      // Paths schedule redraws on removal. Dispose them before the shared
+      // canvas renderer so its final cleanup cancels every queued frame.
+      m.eachLayer((layer) => {
+        if (layer instanceof L.Path) layer.remove();
+      });
       m.remove();
     };
   }, []);
+  // Restore a non-GPS viewport before allowing any external layer to reattach.
+  useEffect(() => {
+    if (gps || !privateView) return;
+    const prior = priorView.current;
+    if (prior)
+      map.current!.stop().setView(prior.center, prior.zoom, { animate: false });
+    priorView.current = null;
+    setPrivateView(false);
+  }, [gps, privateView]);
   useEffect(() => {
     const m = map.current!;
     setFailed(false);
@@ -557,16 +574,16 @@ export default function AtlasMap({
   }, [selected]);
   useEffect(() => {
     if (!gps) return;
-    const m = map.current!,
-      layer = L.layerGroup().addTo(m);
+    const m = map.current!;
     if (!navigator.geolocation) {
       setGps(false);
       setNotice("GPS unavailable. Use HTTPS or localhost.");
       return;
     }
     setNotice("Waiting for device location…");
-    let active = true,
-      first = true;
+    const layer = L.layerGroup().addTo(m);
+    let active = true;
+    const accuracyRenderer = L.svg();
     const watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
         if (!active) return;
@@ -576,15 +593,25 @@ export default function AtlasMap({
         locate([coords.longitude, coords.latitude]);
         L.circle(p, {
           radius: coords.accuracy,
+          interactive: false,
+          className: "privateLocation",
+          renderer: accuracyRenderer,
           weight: 1,
           fillOpacity: 0.11,
           color: "#2868ed",
         }).addTo(layer);
         L.marker(p, {
+          interactive: false,
+          keyboard: false,
+          zIndexOffset: 1200,
           icon: L.divIcon({ className: "gpspoint", iconSize: [18, 18] }),
         }).addTo(layer);
-        m.setView(p, first ? 14 : m.getZoom(), { animate: false });
-        first = false;
+        // Adding a marker never changes the tile viewport. Off-screen fixes
+        // must wait for the external tile layer cleanup before moving the map.
+        if (!priorView.current && !m.getBounds().pad(-0.05).contains(p)) {
+          priorView.current = { center: m.getCenter(), zoom: m.getZoom() };
+          setPrivateView(true);
+        }
         setNotice(
           points.some((c) => m.distance(c, p) < 5000)
             ? ""
@@ -593,22 +620,29 @@ export default function AtlasMap({
       },
       () => {
         if (active) {
+          active = false;
           setGps(false);
           setNotice(
             "Location unavailable. Check browser permissions and retry.",
           );
         }
       },
-      { enableHighAccuracy: true, timeout: 16000, maximumAge: 5000 },
+      { enableHighAccuracy: true, timeout: 16000, maximumAge: 0 },
     );
     return () => {
       active = false;
       navigator.geolocation.clearWatch(watch);
       layer.remove();
+      accuracyRenderer.remove();
       setAccuracy(0);
       locate(null);
     };
   }, [gps, reset, points]);
+  useEffect(() => {
+    if (!gps || !device || !privateView) return;
+    const m = map.current!;
+    m.stop().setView([device[1], device[0]], m.getZoom(), { animate: false });
+  }, [gps, device, privateView]);
   const usedGPS = useRef(false);
   useEffect(() => {
     if (gps) usedGPS.current = true;
@@ -765,6 +799,7 @@ export default function AtlasMap({
               Base map
               <select
                 aria-label="Base map"
+                disabled={privateView}
                 value={base}
                 onChange={(e) => {
                   baseLayer(e.target.value);
@@ -791,6 +826,7 @@ export default function AtlasMap({
               <input
                 type="checkbox"
                 checked={tiles}
+                disabled={privateView}
                 onChange={() => setTiles(!tiles)}
               />{" "}
               Street tiles
@@ -828,8 +864,13 @@ export default function AtlasMap({
           ⛶
         </button>
         <button
-          title="Follow my live location"
-          aria-label="Follow my live location"
+          className="locateButton"
+          title={
+            gps
+              ? "Stop locating and clear position"
+              : "Show your location on this device"
+          }
+          aria-label={gps ? "Stop locating" : "Locate me"}
           aria-pressed={gps}
           onClick={() => {
             setNotice("");
@@ -837,6 +878,7 @@ export default function AtlasMap({
           }}
         >
           <LocateFixed />
+          <span>{gps ? "Stop" : "Locate me"}</span>
         </button>
         <button
           title="Fit study area"
@@ -855,6 +897,7 @@ export default function AtlasMap({
       {(notice || gps) && (
         <div className="mapnote" role="status">
           {gps && accuracy > 0 && <b>GPS ±{accuracy} m · </b>}
+          {privateView && gps && "Map tiles paused for privacy. "}
           {notice} <button onClick={home}>Recenter</button>
         </div>
       )}
@@ -934,7 +977,7 @@ export default function AtlasMap({
       </div>
       {failed && <div className="offline">Street tiles unavailable</div>}
       <div className="coords">
-        {position} · Z{zoom}
+        {privateView ? "Private view" : position} · Z{zoom}
       </div>
     </>
   );

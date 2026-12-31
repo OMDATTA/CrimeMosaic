@@ -19,9 +19,11 @@ For example, a Chicago neighbourhood can record more reports in June even as its
 
 ## Find and compare hotspots
 
+Open the [Chicago heatmap locally](http://127.0.0.1:8000/workspace?city=chi&month=2024-06&layer=heat) after following [Run locally](#run-locally). MapLibre GL JS renders OpenFreeMap vector tiles through the existing Leaflet bridge. No API key is required. Heat and numbered peaks use the filtered archive cells. Street tiles are the fallback when WebGL or the vector style is unavailable. Location access requires localhost or HTTPS and browser permission.
+
 1. Open **Chicago → Atlas → High-resolution grids**. Choose 100, 250 or 500 metres and select **Open detailed heatmap**. Compare retained reports before switching resolution. Hiding small cells changes apparent density.
 2. In **Hotspots & routes**, select a numbered peak. The outline shows the cell behind the pin. Orange indicates a local maximum. Purple indicates a positive local statistic that passes the adjusted threshold. Inspect the month, cell size, report count and nearby streets. Chicago also shows rail stations, park reference points and a citywide hourly distribution.
-3. Use the location crosshair to see the approximate distance to a displayed peak. The radius and optional notifications apply while Heat is open. A historical cluster does not predict personal risk. Disable map tiles before using GPS if you want to avoid revealing your viewport to tile providers.
+3. Choose **Locate me** to see the approximate distance to a displayed peak. The radius and optional notifications apply while Heat is open. A historical cluster does not predict personal risk. The app keeps fixes in memory only. If a fix falls outside the view, external tiles pause before recentering. Select **Stop** to clear your position and restore the map.
 4. Open **Compare travel routes → Compare two Chicago routes** for a bundled example. Compare distance, estimated travel time, the fraction with visible data and distance near peaks. You can load GeoJSON locally. Choosing **Request driving routes** sends two manually selected endpoints to a third-party router. Avoid sensitive endpoints.
 5. On the globe, **Compare cities & regions** puts two areas from the same statistical series side by side. Export the comparison as JSON. The tables cover 19 Indian metros, 47 Japanese prefectures, 25 Seoul districts and 20 French municipalities. Definitions, population years and units are shown with the comparison.
 

@@ -1722,11 +1722,12 @@ function App() {
             </p>
             <h3>Location & privacy</h3>
             <p>
-              Use the crosshair to follow your own location with browser
-              permission. The blue circle shows estimated accuracy. Turn it off
-              to clear it. Coordinates stay out of analysis and exports. Street
-              tiles reveal the viewed area to CARTO. Disable them in Layers
-              before enabling GPS for a tile-free view.
+              Choose Locate me to show a blue marker and accuracy circle while
+              this map is open. Stop clears your location. The app keeps fixes
+              in memory only and excludes them from network requests and
+              exports. Online maps request tiles for the area you browse. If
+              your location is off screen, tiles pause before the map moves and
+              resume after the previous view is restored.
             </p>
             <h3>Sources</h3>
             <p>

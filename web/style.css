@@ -1044,3 +1044,28 @@ dialog[aria-label="Side by side"] {
     height: 26dvh;
   }
 }
+
+.tools .locateButton {
+  position: relative;
+}
+.locateButton span {
+  position: absolute;
+  right: calc(100% + 9px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  box-shadow: var(--shadow);
+  padding: 6px 9px;
+}
+
+@media print {
+  .privateLocation, .gpspoint, .nearAlert, .mapnote {
+    display: none !important;
+  }
+}

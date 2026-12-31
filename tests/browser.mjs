@@ -23,8 +23,7 @@ try {
     if (process.env.PREVIEW)
       await p.screenshot({ path: "/tmp/cm-" + name + ".jpg", quality: 85 });
   }
-  if (!process.env.PREVIEW)
-    await p.route("https://*.basemaps.cartocdn.com/**", (r) => r.abort());
+  if (!process.env.PREVIEW) await p.route(/^https:\/\//, (r) => r.abort());
   await p.goto("http://127.0.0.1:8000/", { waitUntil: "domcontentloaded" });
   await p.getByText("Incident globe", { exact: true }).waitFor();
   await p.waitForTimeout(950);
@@ -147,7 +146,7 @@ try {
   await p.getByLabel("India year").selectOption("2018");
   await p.getByLabel("India category").selectOption("15");
   await p.locator(".firStrip button").first().click();
-  await p.locator(".leaflet-image-layer").waitFor();
+  await p.locator("img.leaflet-image-layer").waitFor();
   await p.locator(".areaRanks button").first().waitFor();
   await shot("blr");
   await p.getByLabel("Year", { exact: true }).selectOption("2022");
@@ -171,7 +170,7 @@ try {
     await p.locator(".metric").waitFor();
     if (["New York City", "Los Angeles"].includes(city))
       await p.locator(".areaRanks button").first().waitFor();
-    else await p.locator(".leaflet-image-layer").waitFor();
+    else await p.locator("img.leaflet-image-layer").waitFor();
     await world();
   }
   await openArchive("India");
@@ -220,11 +219,11 @@ try {
   await click("Close selection");
   await click("Fit study area");
   await click("Heat");
-  await p.locator(".leaflet-image-layer").waitFor();
+  await p.locator("img.leaflet-image-layer").waitFor();
   await shot("heat");
   await click("Grid");
   await click("Circles");
-  await click("Follow my live location");
+  await click("Locate me");
   await p.getByText(/GPS ±12/).waitFor();
   await click("Fit study area");
   await click("Compare");

@@ -74,7 +74,7 @@ try {
       },
     }),
   );
-  await click("Follow my live location");
+  await click("Locate me");
   await p.getByText(/Location unavailable/).waitFor();
   await click("Map layers");
   await p.getByLabel("Base map", { exact: true }).selectOption("Satellite");
