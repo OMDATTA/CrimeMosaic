@@ -45,7 +45,23 @@ try {
   await click("Clear routes");
   await p.getByLabel("Origin coordinates").fill("41.88, -87.634");
   await p.getByLabel("Destination coordinates").fill("41.897, -87.620");
-  await click("Request driving routes");
+  await p.evaluate(() => {
+    const request = window.fetch.bind(window);
+    window.fetch = (url, options) => {
+      if (String(url).includes("/route/v1/driving/")) {
+        window.routeRequest = String(url);
+        return Promise.resolve(new Response("Unavailable", { status: 503 }));
+      }
+      return request(url, options);
+    };
+  });
+  await p
+    .getByRole("button", { name: "Request driving routes", exact: true })
+    .press("Enter");
+  assert.match(
+    await p.evaluate(() => window.routeRequest),
+    /driving\/-87\.634,41\.88;-87\.62,41\.897/,
+  );
   await p.getByText(/No road route available/).waitFor();
   await p.evaluate(() =>
     Object.defineProperty(navigator, "geolocation", {
