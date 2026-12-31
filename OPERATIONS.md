@@ -15,3 +15,11 @@ Run the TypeScript production build, Python tests and both Chrome workflows. Che
 ## Standalone container
 
 Build with `docker build -t crimemosaic .` and start with `docker run --rm -p 127.0.0.1:8000:8000 crimemosaic`. The image serves built assets and the API. Place it behind a TLS proxy with equivalent response headers and quotas for external access. The Vercel deployment continues to use its own build configuration.
+
+## Optional local PostGIS and Redis services
+
+Set ATLAS_PASSWORD to a new local database password in the shell. Run `docker compose -f ops/compose.yaml up --build`. The web port binds to loopback only. This separate development stack adds an ingestion job, PostGIS and Redis. The default browser still loads the static archives. It never inserts local imports into the warehouse.
+
+The ingest service reads the 17 public grid snapshots, assigns a content digest to each release and switches active versions in one transaction. Previous releases remain in the database volume. Use `docker compose -f ops/compose.yaml run --rm ingest` after rebuilding the image to refresh them. The source files remain authoritative.
+
+Try `/api/v1/tiles/chi/2024-06?west=-87.8&south=41.7&east=-87.6&north=41.9`. This endpoint returns aggregate centres with at least five reports inside the requested extent. Redis caches public query results for five minutes and enforces a shared 120-request budget per minute for analytic, tile and publisher routes. This is a single-team development limit. Install per-client edge quotas for public hosting. The Compose database uses its bootstrap account. Provision separate read and ingestion roles before using shared infrastructure.

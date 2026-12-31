@@ -1,4 +1,4 @@
-import { History, Quality, Pair } from "./Insights";
+import { Communities, History, Quality, Pair } from "./Insights";
 import { Districts, DistrictCity } from "./Districts";
 import { cityPeriod } from "./data";
 import { useAreas, polygon } from "./places";
@@ -708,6 +708,14 @@ function App() {
                   {src.city === "chi" && (
                     <button
                       className="text"
+                      onClick={() => open("Community archives")}
+                    >
+                      Chicago community archives ↗
+                    </button>
+                  )}
+                  {src.city === "chi" && (
+                    <button
+                      className="text"
                       onClick={() => open("Chicago history")}
                     >
                       25 years of reports & backtests ↗
@@ -1306,6 +1314,7 @@ function App() {
           </button>
         </div>
         {modal === "Chicago history" && <History />}
+        {modal === "Community archives" && <Communities />}
         {modal === "Dataset quality" && src && (
           <Quality
             data={src.data}

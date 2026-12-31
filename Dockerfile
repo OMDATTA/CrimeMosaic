@@ -9,6 +9,8 @@ RUN npm run build
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
+ARG WAREHOUSE=0
+RUN if [ "$WAREHOUSE" = "1" ]; then pip install --no-cache-dir "psycopg[binary]==3.2.12" redis==6.4.0; fi
 RUN pip install --no-cache-dir -r requirements.txt
 COPY --from=build /app/dist dist
 COPY main.py .

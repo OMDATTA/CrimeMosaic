@@ -1,0 +1,47 @@
+name: crimemosaic
+x-common: &common
+  build:
+    context: ..
+    args:
+      WAREHOUSE: "1"
+  environment:
+    PGHOST: database
+    PGDATABASE: atlas
+    PGUSER: atlas
+    PGPASSWORD: ${ATLAS_PASSWORD:?Set ATLAS_PASSWORD locally}
+    REDIS_URL: redis://cache:6379/0
+services:
+  database:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_USER: atlas
+      POSTGRES_DB: atlas
+      POSTGRES_PASSWORD: ${ATLAS_PASSWORD:?Set ATLAS_PASSWORD locally}
+    volumes:
+      - archive:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "atlas", "-d", "atlas"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server","--save","","--appendonly","no","--maxmemory","96mb","--maxmemory-policy","allkeys-lru"]
+  ingest:
+    <<: *common
+    command: ["python", "-m", "mosaic.warehouse"]
+    depends_on:
+      database:
+        condition: service_healthy
+  web:
+    <<: *common
+    command: ["python", "-m", "uvicorn", "mosaic.hosted:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      ingest:
+        condition: service_completed_successfully
+      cache:
+        condition: service_started
+volumes:
+  archive:

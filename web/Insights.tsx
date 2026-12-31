@@ -283,3 +283,140 @@ export function Pair({
     </>
   );
 }
+
+import years from "./communities.json";
+import type { Area } from "./places";
+export function Communities() {
+  const [year, choose] = useState<keyof typeof years>("2025");
+  const [query, setQuery] = useState(""),
+    [name, pick] = useState("Austin");
+  const [areas, set] = useState<Area[]>([]);
+  const [error, fail] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const row = years[year];
+  const pairs = Object.entries(row.areas).sort((a, b) => b[1] - a[1]);
+  const maximum = pairs[0]?.[1] || 1;
+  const annual = history.counts
+    .slice((+year - 2001) * 12, (+year - 2000) * 12)
+    .reduce((a, b) => a + b);
+  const value = (a: string) => (row.areas as Record<string, number>)[a];
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/data/areas.json", { signal: controller.signal })
+      .then((r) => r.json())
+      .then((a) => {
+        if (!Array.isArray(a)) throw Error();
+        set(a);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) fail(true);
+      });
+    return () => controller.abort();
+  }, []);
+  useEffect(() => {
+    if (!areas.length) return;
+    const m = L.map(box.current!, {
+      attributionControl: false,
+      scrollWheelZoom: false,
+    });
+    const group = L.featureGroup().addTo(m);
+    for (const [a, , rings] of areas) {
+      const n = value(a);
+      const title = document.createElement("span");
+      title.textContent = a + " · " + (n ? fmt(n) : "Unlisted");
+      L.polygon(rings, {
+        weight: a === name ? 3 : 1,
+        color: a === name ? "#f19c28" : "#fff",
+        fillColor: n ? "#036d76" : "#888",
+        fillOpacity: n ? 0.15 + 0.85 * Math.sqrt(n / maximum) : 0.2,
+      })
+        .bindTooltip(title)
+        .on("click", () => pick(a))
+        .addTo(group);
+    }
+    m.fitBounds(group.getBounds(), { padding: [6, 6] });
+    return () => {
+      m.remove();
+    };
+  }, [areas, year, name]);
+  const filtered = pairs.filter(([a]) =>
+    a.toLowerCase().includes(query.toLowerCase().trim()),
+  );
+  return (
+    <>
+      <p>
+        Chicago Police · 77 community areas. Area codes come from published
+        records, independently of the grid map.
+      </p>
+      <label>
+        Extract year
+        <select
+          value={year}
+          onChange={(e) => choose(e.target.value as keyof typeof years)}
+        >
+          {Object.keys(years)
+            .reverse()
+            .map((y) => (
+              <option key={y}>{y}</option>
+            ))}
+        </select>
+      </label>
+      <p>
+        <strong>{fmt(row.total)} rows</strong> in this extract ·{" "}
+        {fmt(row.unassigned)} lack a valid area. The monthly snapshot sums to{" "}
+        {fmt(annual)} rows for {year}.
+      </p>
+      <p>
+        Area coverage varies by year. Shading scales to the highest area count
+        in each year. Grey means missing or fewer than five rows.
+      </p>
+      <h3>
+        {name} · {value(name) ? fmt(value(name)) : "Unlisted"}
+      </h3>
+      <div ref={box} style={{ height: "37dvh", background: "var(--wash)" }} />
+      {error && <p>Boundary layer unavailable. The table remains available.</p>}
+      <p>
+        City of Chicago ·{" "}
+        <a
+          href="https://data.cityofchicago.org/d/igwz-8jzy"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Chicago boundaries
+        </a>
+      </p>
+      <input
+        type="search"
+        aria-label="Find Chicago community"
+        placeholder="Search community areas"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <button
+        className="outline full"
+        onClick={() =>
+          save(
+            "chicago-areas-" + year + ".csv",
+            [
+              "year,community_area,archive_count",
+              ...filtered.map(([a, n]) => [year, a, n].join(",")),
+            ].join("\n"),
+          )
+        }
+      >
+        Export {filtered.length} {filtered.length === 1 ? "area" : "areas"} ↓
+      </button>
+      {filtered.map(([a, n]) => (
+        <button
+          key={a}
+          style={{ width: "100%", justifyContent: "space-between" }}
+          aria-pressed={a === name}
+          onClick={() => pick(a)}
+        >
+          {a}
+          <b>{fmt(n)}</b>
+        </button>
+      ))}
+    </>
+  );
+}

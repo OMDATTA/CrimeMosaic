@@ -9,7 +9,7 @@
 - **City guides** — Search for Barcelona, Seville, Frankfurt, Heidelberg, Osaka or Washington DC. Select a name or pin to zoom. The directory also covers Madrid, Paris, Lyon, Marseille, Berlin, Tokyo and Seoul. City guides show named places. Eight link to separate district statistics.
 - **Country drill-down** — Select a country and choose **Browse local places**. Search the available GeoNames sample and export matching points as GeoJSON. Some places have limited coverage.
 - **Washington DC** — Open the district report for 46 planning clusters. The 2024 layer includes 30,209 assigned incidents.
-- **Chicago** — Open **25 years of reports & backtests** for citywide totals from 2001 to 2025. Use **Compare → Compare linked maps** for two archived periods on a shared scale.
+- **Chicago** — Open **25 years of reports & backtests** for citywide totals from 2001 to 2025. Open **Chicago community archives** for public annual totals across 77 community areas. Use **Compare → Compare linked maps** for two archived periods on a shared scale.
 - **Dataset quality & totals** — Review exclusions and duplicate counts and download a JSON summary. The archive permalink preserves city, period and category.
 
 [Data sources and validation](METHODS.md#city-guides-and-dc) · [Operations and privacy](OPERATIONS.md)

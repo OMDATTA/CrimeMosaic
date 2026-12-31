@@ -45,6 +45,11 @@ try {
   await p.locator(".districtRow").nth(45).waitFor();
   await p.goto(base + "/workspace?city=chi&month=2024-05");
   await p.locator(".metric strong").getByText("22,206").waitFor();
+  await p.getByText(/Chicago community archives/).click();
+  await p.getByText(/77 community areas/).waitFor();
+  await p.getByLabel("Find Chicago community").fill("Austin");
+  await p.getByText(/Export 1 area/).waitFor();
+  await p.getByLabel("Close dialog").click();
   await p.getByText(/25 years of reports/).click();
   await p.getByText(/36 one-month/).waitFor();
   await p.keyboard.press("Escape");
@@ -67,6 +72,23 @@ try {
     .setInputFiles([f, { ...f, name: "b.csv" }]);
   await p.getByText(/5 duplicates removed/).waitFor();
   assert.equal(await p.locator(".metric strong").innerText(), "5");
+  await p.getByRole("button", { name: "Data sources", exact: true }).click();
+  const rows = Array.from({ length: 200001 }, (_, i) => ({
+    date: "2024-01",
+    lat: 41.001 + Math.floor(i / 1000) * 0.01,
+    lng: -87.001 + (i % 1000) * 0.013,
+  }));
+  await p
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "cap.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(rows)),
+    });
+  await p
+    .getByText(/Too many groups/)
+    .first()
+    .waitFor({ timeout: 30000 });
   assert.deepEqual(errors, []);
   console.log(
     "City guides, DC, deep links, history, comparison and multi-file import passed",
