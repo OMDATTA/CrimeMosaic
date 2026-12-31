@@ -1,3 +1,4 @@
+import { Locator, pins } from "./Locator";
 import { districtCities, DistrictCity } from "./Districts";
 import { countriesInfo, Context } from "./Context";
 import { cityPeriod } from "./data";
@@ -114,6 +115,11 @@ export default function Globe({
   upload: () => void;
   dark: boolean;
 }) {
+  const [loc, locate] = useState<{
+    name: string;
+    code: string;
+    center: [number, number];
+  }>();
   const ref = useRef<HTMLCanvasElement>(null),
     labels = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState(""),
@@ -140,9 +146,19 @@ export default function Globe({
     mys: "Mysore",
     mng: "Mangalore",
   };
-  const matches = [...countries, ...places.filter((f) => f.code !== "india")]
+  const matches = [
+    ...pins,
+    ...countries,
+    ...places.filter((f) => f.code !== "india"),
+  ]
     .filter((f) =>
-      norm(f.name + " " + (aliases[f.code] || "")).includes(norm(query.trim())),
+      norm(
+        f.name +
+          " " +
+          (pins.find((p) => p.code === f.code)?.alias || "") +
+          " " +
+          (aliases[f.code] || ""),
+      ).includes(norm(query.trim())),
     )
     .slice(0, 7);
   const highlighted = useRef("");
@@ -183,6 +199,12 @@ export default function Globe({
         .precision(moving ? 1.2 : 0.38);
       ctx.clearRect(0, 0, w, h);
       ctx.save();
+      const halo = ctx.createRadialGradient(cx, cy, r * 0.96, cx, cy, r * 1.14);
+      halo.addColorStop(0, "#5ce6ff75");
+      halo.addColorStop(0.35, "#47b9ea22");
+      halo.addColorStop(1, "#1271b000");
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = "#56858e65";
       ctx.lineWidth = 0.7;
       for (const delta of [7, 18]) {
@@ -207,8 +229,8 @@ export default function Globe({
         cy,
         r,
       );
-      sea.addColorStop(0, "#245573");
-      sea.addColorStop(0.76, "#102e46");
+      sea.addColorStop(0, "#27678c");
+      sea.addColorStop(0.76, "#0b3453");
       sea.addColorStop(1, "#06192f");
       ctx.beginPath();
       path(sphere);
@@ -224,7 +246,7 @@ export default function Globe({
           highlighted.current && highlighted.current === String(f.id)
             ? "#eabc71"
             : countriesInfo[String(f.id)]
-              ? "#59b9ac"
+              ? "#55b9a4"
               : dark
                 ? "#345b67"
                 : "#416978";
@@ -257,9 +279,9 @@ export default function Globe({
       ctx.lineWidth = 1.2;
       ctx.stroke();
       const used: { x: number; y: number; w: number }[] = [];
-      archives.forEach((id, i) => {
-        const p = places[i].center,
-          tag = badges.children[i] as HTMLElement;
+      [...places, ...pins].forEach(({ code: id, name, center: p }, i) => {
+        const local = i >= places.length;
+        const tag = badges.children[i] as HTMLElement;
         const [px, py] = projection(p)!;
         tag.hidden = true;
         if (
@@ -285,8 +307,19 @@ export default function Globe({
           py > h
         )
           return;
+        if (
+          local &&
+          z < 2 &&
+          !["madrid", "berlin", "tokyo", "dc"].includes(id)
+        ) {
+          ctx.beginPath();
+          ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+          ctx.fillStyle = "#bcfbf9";
+          ctx.fill();
+          return;
+        }
         const left = px < cx - 30,
-          space = ctx.measureText(regions[id].name).width * 1.3 + 24;
+          space = ctx.measureText(name).width * 1.23 + 24;
         const sx = limit(px + (left ? -space - 18 : 18), 4, w - space - 4);
         let sy = py - 13;
         for (let j = 0; j < 9; j++) {
@@ -307,7 +340,7 @@ export default function Globe({
           tag.style.left = sx + "px";
           tag.style.top = sy + "px";
           tag.style.width = space + "px";
-          ctx.strokeStyle = "#f7ce8a";
+          ctx.strokeStyle = local ? "#85eeec" : "#f7ce8a";
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(px, py);
@@ -316,8 +349,8 @@ export default function Globe({
           break;
         }
         for (const [radius, color] of [
-          [10, "#ffae5036"],
-          [5, "#ffac53"],
+          [10, local ? "#5cffff36" : "#ffae5036"],
+          [5, local ? "#27cdcb" : "#ffac53"],
           [2.6, "#fff8d6"],
         ] as const) {
           ctx.beginPath();
@@ -435,6 +468,17 @@ export default function Globe({
           py = e.clientY - rect.top;
         const point = projection.invert!([px, py]);
         if (point && Math.hypot(px - w / 2, py - h / 2) <= projection.scale()) {
+          const near = pins
+            .map((pin) => ({
+              pin,
+              d: geoDistance(pin.center, point) * projection.scale(),
+            }))
+            .sort((a, b) => a.d - b.d)[0];
+          if (near.d < 7) {
+            drag = null;
+            pick(near.pin);
+            return;
+          }
           const f = high.countries.find((f) => geoContains(f, point));
           if (!f) next();
           setCountry(
@@ -496,6 +540,11 @@ export default function Globe({
   function pick(p: (typeof countries)[number]) {
     setQuery("");
     setSearch(false);
+    if (pins.some((pin) => pin.code === p.code)) {
+      controls.current.move(...p.center, 5);
+      locate(p);
+      return;
+    }
     if (archives.includes(p.code as Region)) {
       setFocus(p.code as Region);
       setCountry("");
@@ -525,12 +574,12 @@ export default function Globe({
         <div className="scroll" ref={scroll}>
           <small>CrimeMosaic / World</small>
           <h1>Incident globe</h1>
-          <p>17 grid maps · 7 district maps · 10 national series</p>
+          <p>17 grid maps · 8 district maps · 13 city guides</p>
           <div className="lookup">
             <Search />
             <input
               aria-label="Find a country or archive"
-              placeholder="Find a country or archive"
+              placeholder="Find a city or country"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -538,7 +587,10 @@ export default function Globe({
               }}
               onFocus={() => setSearch(true)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && matches.length) pick(matches[0]);
+                if (e.key === "Enter" && matches.length) {
+                  e.preventDefault();
+                  pick(matches[0]);
+                }
                 if (e.key === "Escape") setSearch(false);
               }}
             />
@@ -563,18 +615,30 @@ export default function Globe({
             </div>
           )}
           {!focus && !active && (
-            <details className="cityMenu">
-              <summary>Explore district maps</summary>
-              {Object.entries(districtCities).map(([id, v]) => (
-                <button
-                  className="districtLink"
-                  key={id}
-                  onClick={() => openDistrict(id as DistrictCity)}
-                >
-                  {v.name} · {v.count} areas <ArrowUpRight />
-                </button>
-              ))}
-            </details>
+            <>
+              <details className="cityMenu">
+                <summary>Explore neighbourhoods</summary>
+                <div className="pinMenu">
+                  {pins.map((p) => (
+                    <button key={p.code} onClick={() => pick(p)}>
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+              </details>
+              <details className="cityMenu">
+                <summary>Explore district maps</summary>
+                {Object.entries(districtCities).map(([id, v]) => (
+                  <button
+                    className="districtLink"
+                    key={id}
+                    onClick={() => openDistrict(id as DistrictCity)}
+                  >
+                    {v.name} · {v.count} areas <ArrowUpRight />
+                  </button>
+                ))}
+              </details>
+            </>
           )}
           <section>
             <div className="line">
@@ -591,6 +655,22 @@ export default function Globe({
                 <small>{archives.length}</small>
               )}
             </div>
+            {active && (
+              <>
+                <button className="localOpen" onClick={() => locate(active)}>
+                  Browse local places in {active.name} ↗
+                </button>
+                <div className="pinMenu">
+                  {pins
+                    .filter((p) => p.iso === active.code)
+                    .map((p) => (
+                      <button key={p.code} onClick={() => pick(p)}>
+                        {p.name} ↗
+                      </button>
+                    ))}
+                </div>
+              </>
+            )}
             {!!active && options.length > 0 && (
               <small>Open local archive</small>
             )}
@@ -678,10 +758,29 @@ export default function Globe({
               {regions[id].name}
             </button>
           ))}
+          {pins.map((p) => (
+            <button
+              hidden
+              className="placeTag"
+              key={p.code}
+              aria-label={"Explore " + p.name}
+              onClick={() => pick(p)}
+            >
+              {p.name}
+            </button>
+          ))}
         </div>
+        {loc && (
+          <Locator
+            place={loc}
+            dark={dark}
+            close={() => locate(undefined)}
+            open={openDistrict}
+          />
+        )}
         <div className="worldkey">
           <i />
-          {hover || "Connected countries"}
+          {hover || "Archives   ·   ◈ City guides"}
         </div>
         <div className="orbit">
           <button

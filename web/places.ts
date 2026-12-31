@@ -26,8 +26,10 @@ export function useAreas(city: City | null, points: Cell[]) {
     fetch("/data/" + (city === "chi" ? "" : city + "-") + "areas.json", {
       signal: ctrl.signal,
     })
-      .then((r) => r.json())
-      .then((areas) => set({ city, areas }))
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((areas) => {
+        if (Array.isArray(areas)) set({ city, areas });
+      })
       .catch(() => {});
     return () => ctrl.abort();
   }, [city]);

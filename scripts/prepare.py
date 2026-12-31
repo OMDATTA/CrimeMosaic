@@ -42,7 +42,7 @@ def prepare(paths, output, year):
             "SET memory_limit='512MB'; SET threads=2; SET preserve_insertion_order=false"
         )
         db.execute(
-            "create table raw(key varchar, stamp timestamp, lat double, lng double, category varchar)"
+            "create table raw(key varchar, stamp timestamp, lat double, lng double, category varchar, revised timestamp)"
         )
         for path in files(paths, root):
             relation = (
@@ -68,14 +68,16 @@ def prepare(paths, output, year):
             lat = col("latitude", "lat")
             lng = col("longitude", "lng", "lon")
             category = col("primary type", "category")
+            update = columns.get("updated on") or columns.get("updated at")
+            revised = (f"coalesce(try_cast({update} as timestamp),try_strptime({update},['%m/%d/%Y %I:%M:%S %p','%m/%d/%Y %H:%M:%S','%m/%d/%Y']))" if update else "NULL")
             db.execute(
-                f"""insert into raw select nullif(trim({id_}),''), coalesce(try_cast({time} as timestamp),try_strptime({time},['%m/%d/%Y %I:%M:%S %p','%m/%d/%Y %H:%M:%S','%m/%d/%Y'])),try_cast({lat} as double),try_cast({lng} as double),coalesce(nullif(trim({category}),''),'Unknown') from {relation}"""
+                f"""insert into raw select nullif(trim({id_}),''), coalesce(try_cast({time} as timestamp),try_strptime({time},['%m/%d/%Y %I:%M:%S %p','%m/%d/%Y %H:%M:%S','%m/%d/%Y'])),try_cast({lat} as double),try_cast({lng} as double),coalesce(nullif(trim({category}),''),'Unknown'), {revised} from {relation}"""
             )
         db.execute(
             """create view valid as select * from raw where key is not null and stamp is not null and lat between 41.60 and 42.10 and lng between -87.96 and -87.48"""
         )
         db.execute(
-            """create table unique_rows as select * from valid qualify row_number() over (partition by key order by stamp desc,lat,lng,category)=1"""
+            """create table unique_rows as select * from valid qualify row_number() over (partition by key order by revised desc nulls last,stamp desc,lat,lng,category)=1"""
         )
         total, valid, distinct = [
             db.execute("select count(*) from " + t).fetchone()[0]
@@ -90,7 +92,14 @@ def prepare(paths, output, year):
             raise ValueError("No usable Chicago rows for selected year")
         if len(rows) > 200000:
             raise ValueError("Too many cells. Reduce category cardinality.")
+        if len({r[3] for r in rows}) > 500 or any(len(r[3])>70 for r in rows):
+            raise ValueError("Use at most 500 category labels of at most 70 characters")
+        conflicts = db.execute("""select count(*) from (
+            select key from valid group by key
+            having count(distinct (stamp,lat,lng,category))>1
+        )""").fetchone()[0]
         quality = {
+            "conflicts": conflicts,
             "input": total,
             "excluded": total - valid,
             "duplicates": valid - distinct,

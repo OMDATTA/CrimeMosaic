@@ -123,6 +123,8 @@ export type Data = {
   dy: number;
   dx: number;
   excluded: number;
+  conflicts?: number;
+  missingIds?: number;
   duplicates?: number;
   outsideYear?: number;
 };
@@ -135,6 +137,9 @@ export type Zone = Cell & {
   bearing?: number;
 };
 export type Result = {
+  effective_k: number | null;
+  coverage: number;
+  sample_size: number;
   zones: Zone[];
   points: Cell[];
   noise: number;

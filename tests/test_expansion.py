@@ -1,0 +1,42 @@
+import base64
+import gzip
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from scripts.prepare import prepare
+from mosaic.analysis import Analysis, analyze
+
+
+def unpack(path):
+    return json.loads(gzip.decompress(base64.b64decode(Path(path).read_bytes())))
+
+
+class Expansion(unittest.TestCase):
+    def test_guides(self):
+        places = unpack("public/localities.txt")
+        for city in json.loads(Path("web/locations.json").read_text()):
+            self.assertGreater(len(places[city]), 20)
+        dc = unpack("public/districts/dc.txt")
+        self.assertEqual(len(dc['parts']), 46)
+        self.assertEqual(sum(v[0] for v in dc['records']['2024'].values()), 30209)
+
+    def test_revised(self):
+        with tempfile.TemporaryDirectory() as root:
+            f = Path(root)/'input.csv'
+            f.write_text('ID,Date,Latitude,Longitude,Category,Updated On\n1,2024-05-01,41.8,-87.6,A,2024-06-01\n1,2024-04-01,41.8,-87.6,B,2024-07-01\n')
+            out = Path(root)/'output.json'
+            prepare([f],out,2024)
+            d=json.loads(out.read_text())
+            self.assertEqual(d["conflicts"],1)
+            self.assertEqual(d["rows"][0][0],"2024-04")
+
+    def test_independent_limit(self):
+        def grid(lat):
+            return [dict(lat=lat,lng=x,count=9) for x in [-87.7,-87.6]]
+        for radius in (100,1600):
+            data=Analysis(current=grid(41.8),previous=grid(41.81),radius=radius,k=5)
+            r=analyze(data)['kmeans']
+            self.assertEqual(r['effective_k'],2)
+            self.assertEqual(r['unmatched_previous'],0)
+            self.assertEqual(r['coverage'],1)

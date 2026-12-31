@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
-    "test": "node tests/browser.mjs"
+    "test": "node tests/browser.mjs && node tests/explorer.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "5.2.8",

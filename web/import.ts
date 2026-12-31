@@ -17,10 +17,30 @@ function month(s: string) {
     : "";
 }
 self.onmessage = async ({
-  data: { file, year },
+  data: { file, year, files, dedup, metres },
 }: {
-  data: { file: File; year: string };
+  data: {
+    file: File;
+    year: string;
+    files?: File[];
+    dedup: boolean;
+    metres: number;
+  };
 }) => {
+  const queue = files?.slice(1) ?? [];
+  if (
+    queue.length &&
+    files?.some((f) => !f.name.toLowerCase().endsWith(".csv"))
+  )
+    return error("Select only CSVs for a multi-file import.");
+  const seen = new Map<string, string>(),
+    categories = new Set<string>();
+  let duplicates = 0,
+    conflicts = 0,
+    missingIds = 0,
+    dy = 0.01,
+    dx = 0.013,
+    origin: number | undefined;
   const ext = file.name.split(".").pop()?.toLowerCase();
   let excluded = 0,
     outsideYear = 0;
@@ -43,14 +63,37 @@ self.onmessage = async ({
       outsideYear++;
       return;
     }
-    const i = Math.floor(+a / 0.01),
-      j = Math.floor(+b / 0.013),
+    if (metres && origin === undefined) {
+      origin = +a;
+      dy = metres / 111195;
+      dx = dy / Math.cos((origin * Math.PI) / 180);
+    }
+    const i = Math.floor(+a / dy),
+      j = Math.floor(+b / dx),
       name =
         (r.primary_type || r.category || r.incident_category || "Unknown")
           .trim()
           .slice(0, 70) || "Unknown";
     const id = [date, i, j, name].join("|"),
       row = bins.get(id);
+    if (dedup) {
+      const incident = (r.id || r.incident_id || "").trim();
+      if (!incident) missingIds++;
+      else if (seen.has(incident)) {
+        duplicates++;
+        if (seen.get(incident) !== id) conflicts++;
+        return;
+      } else {
+        if (seen.size >= 500000)
+          throw Error("Over 500,000 IDs. Use the DuckDB converter.");
+        seen.set(incident, id);
+      }
+    }
+    categories.add(name);
+    if (categories.size > 500)
+      throw Error("Too many categories. Select a categorical field.");
+    if (!row && bins.size >= 200000)
+      throw Error("Too many groups. Select one year or use the converter.");
     if (row) row[4]++;
     else bins.set(id, [date, i, j, name, 1]);
   }
@@ -69,8 +112,11 @@ self.onmessage = async ({
   const done = () =>
     finish({
       rows: [...bins.values()],
-      dy: 0.01,
-      dx: 0.013,
+      dy,
+      dx,
+      duplicates: dedup ? duplicates : undefined,
+      conflicts,
+      missingIds,
       excluded,
       outsideYear,
     });
@@ -120,59 +166,77 @@ self.onmessage = async ({
         dx: 0.013,
         excluded: +d.excluded || 0,
         duplicates: +d.duplicates || 0,
+        conflicts: +d.conflicts || 0,
         outsideYear: +d.outsideYear || 0,
       });
     }
     if (ext !== "csv")
       throw Error("Use CSV or JSON. For ZIPs use the archive converter.");
     let chunks = 0;
-    Papa.parse<Record<string, string>>(file, {
-      header: true,
-      transformHeader: header,
-      delimiter: ",",
-      skipEmptyLines: "greedy",
-      chunkSize: 1024 * 1024,
-      chunk(result, parser) {
-        const fields = result.meta.fields || [];
-        if (
-          !chunks &&
-          ![
-            ["lat", "latitude"],
-            ["lng", "lon", "longitude"],
-            ["month", "timestamp", "date", "incident_date"],
-          ].every((names) => names.some((k) => fields.includes(k)))
-        ) {
-          parser.abort();
-          return error(
-            "Missing columns. Include Date, Latitude and Longitude. Chicago headers work directly.",
-          );
-        }
-        if (result.errors.length) {
-          parser.abort();
-          return error(
-            "Malformed CSV. Check quoting and field counts around chunk " +
-              (chunks + 1),
-          );
-        }
-        for (const row of result.data) add(row);
-        if (bins.size > 200000) {
-          parser.abort();
-          return error(
-            "Too many groups. Select one year or use the archive converter.",
-          );
-        }
-        self.postMessage({
-          progress: Math.min(
-            99,
-            Math.floor((++chunks * 104857600) / file.size),
-          ),
-        });
-      },
-      complete: (r) => {
-        if (!r?.meta?.aborted) done();
-      },
-      error: (e) => error(e.message),
-    });
+    function parseCSV(input: File) {
+      chunks = 0;
+      let stopped = false;
+      function stop(parser: Papa.Parser, reason: string) {
+        stopped = true;
+        parser.abort();
+        error(reason);
+      }
+      Papa.parse<Record<string, string>>(input, {
+        header: true,
+        transformHeader: header,
+        delimiter: ",",
+        skipEmptyLines: "greedy",
+        chunkSize: 1024 * 1024,
+        chunk(result, parser) {
+          const fields = result.meta.fields || [];
+          if (
+            !chunks &&
+            ![
+              ["lat", "latitude"],
+              ["lng", "lon", "longitude"],
+              ["month", "timestamp", "date", "incident_date"],
+            ].every((names) => names.some((k) => fields.includes(k)))
+          ) {
+            return stop(
+              parser,
+              "Missing columns. Include Date, Latitude and Longitude. Chicago headers work directly.",
+            );
+          }
+          if (result.errors.length) {
+            return stop(
+              parser,
+              "Malformed CSV. Check quoting and field counts around chunk " +
+                (chunks + 1),
+            );
+          }
+          try {
+            for (const row of result.data) add(row);
+          } catch (e) {
+            return stop(parser, (e as Error).message);
+          }
+          if (bins.size > 200000) {
+            return stop(
+              parser,
+              "Too many groups. Select one year or use the archive converter.",
+            );
+          }
+          self.postMessage({
+            progress: Math.min(
+              99,
+              Math.floor((++chunks * 104857600) / input.size),
+            ),
+          });
+        },
+        complete: (r) => {
+          if (stopped || r?.meta?.aborted) return;
+          const next = queue.shift();
+          if (next) parseCSV(next);
+          else done();
+        },
+        error: (e) => error(e.message),
+      });
+    }
+    parseCSV(file);
   } catch (e) {
     error((e as Error).message);
   }

@@ -4,6 +4,16 @@
 
 **Where do reports concentrate, and how much of that pattern comes from the way we draw the map?** Turn the globe to Chicago, change the month and compare two ways of grouping the same records. In India, follow a category from a state total down to a registration circle.
 
+## Explore the atlas
+
+- **City guides** — Search for Barcelona, Seville, Frankfurt, Heidelberg, Osaka or Washington DC. Select a name or pin to zoom. The directory also covers Madrid, Paris, Lyon, Marseille, Berlin, Tokyo and Seoul. City guides show named places. Eight link to separate district statistics.
+- **Country drill-down** — Select a country and choose **Browse local places**. Search the available GeoNames sample and export matching points as GeoJSON. Some places have limited coverage.
+- **Washington DC** — Open the district report for 46 planning clusters. The 2024 layer includes 30,209 assigned incidents.
+- **Chicago** — Open **25 years of reports & backtests** for citywide totals from 2001 to 2025. Use **Compare → Compare linked maps** for two archived periods on a shared scale.
+- **Dataset quality & totals** — Review exclusions and duplicate counts and download a JSON summary. The archive permalink preserves city, period and category.
+
+[Data sources and validation](METHODS.md#city-guides-and-dc) · [Operations and privacy](OPERATIONS.md)
+
 ## Meet KASKr
 
 Four teammates built the original CrimeMosaic. Each took responsibility for a different part of the path from source file to map.
@@ -19,7 +29,7 @@ The current edition runs clustering directly in Python. See [how the algorithms 
 
 ## Field guide
 
-Open **Globe → Explore district maps** to see 152 areas across Paris, Lyon, Marseille, Berlin, Madrid, Tokyo and Seoul. Try Tokyo, select Shinjuku and change the year or offence category. Search the local breakdown or export the district layer as GeoJSON. Berlin also includes smaller reporting areas.
+Open **Globe → Explore district maps** to see 198 areas across Paris, Lyon, Marseille, Berlin, Madrid, Tokyo, Seoul and Washington DC. Try Tokyo, select Shinjuku and change the year or offence category. Search the local breakdown or export the district layer as GeoJSON. Berlin also includes smaller reporting areas.
 
 The [district guide](METHODS.md#district-maps) lists coverage and sources. Madrid shows municipal police activity for seven months in 2024. Grey areas have no published figure for that selection.
 
@@ -46,7 +56,7 @@ Choose a country to explore its national homicide rate over time. Japan, South K
 
 ## Large files
 
-Choose **Data sources → Drop a file or browse**. CSV is read on your computer in 1 MiB chunks. Set a year for long histories. Use Date, Latitude, Longitude and optionally Primary Type. Raw JSON arrays and prepared JSON are limited to 32 MB. Files disappear from the workspace on reload. Direct import counts every row.
+Choose **Data sources → Drop a file or browse**. CSV is read on your computer in 1 MiB chunks. Set a year for long histories. Use Date, Latitude, Longitude and optionally Primary Type. Raw JSON arrays and prepared JSON are limited to 32 MB. Files disappear from the workspace on reload. Direct import counts valid rows by default. For CSVs from one source you can select multiple files and enable ID deduplication.
 
 For overlapping Chicago extracts, use the local DuckDB converter with enough free temporary disk space. It accepts CSV and ZIP files with incident IDs, removes repeated IDs, filters by year and writes aggregate JSON and Parquet.
 

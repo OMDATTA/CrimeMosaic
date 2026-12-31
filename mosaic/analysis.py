@@ -1,6 +1,7 @@
 """Deterministic city-scale clustering of aggregate grid centres in local metres."""
 
 import math
+import random
 from collections import defaultdict, deque
 from time import perf_counter
 
@@ -18,6 +19,7 @@ class Analysis(BaseModel):
     previous: list[Cell] = Field(default_factory=list, max_length=1200)
     radius: int = Field(default=1600, ge=100, le=10000)
     minimum: int = Field(default=4, ge=2, le=30)
+    match_distance: int = Field(default=3200, ge=100, le=20000)
     k: int = Field(default=5, ge=2, le=12)
 
     @model_validator(mode="after")
@@ -136,10 +138,11 @@ def analyze(a, models=("dbscan", "kmeans")):
                     "lng": x / sx,
                 }
             )
-        # Systematic sample of up to 100 query cells, all assigned neighbours.
+        # Fixed-seed sample of up to 100 query cells, all assigned neighbours.
         scores = []
         if 1 < len(groups) < sum(map(len, groups.values())):
-            for i in range(0, len(pts), math.ceil(len(pts) / 100)):
+            assigned = [i for ids in groups.values() for i in ids]
+            for i in random.Random(42).sample(assigned, min(100, len(assigned))):
                 l = labels[i]
                 if l < 0:
                     continue
@@ -167,7 +170,7 @@ def analyze(a, models=("dbscan", "kmeans")):
                 dx = (z["lng"] - b["lng"]) * sx
                 dy = (z["lat"] - b["lat"]) * sy
                 distance = math.hypot(dx, dy)
-                if distance <= 2 * a.radius:
+                if distance <= a.match_distance:
                     matches.append((distance, i, j, dx, dy))
         used = set()
         for d, i, j, x, y in sorted(matches):
@@ -181,6 +184,10 @@ def analyze(a, models=("dbscan", "kmeans")):
             )
         points = [dict(**p.model_dump(), label=l) for p, l in zip(a.current, labels)]
         report[model] = {
+            "requested_k": a.k if model == "kmeans" else None,
+            "effective_k": len(zones) if model == "kmeans" else None,
+            "sample_size": min(100, sum(z["cells"] for z in zones)) if sil is not None else 0,
+            "coverage": sum(z["count"] for z in zones) / sum(p.count for p in a.current),
             "zones": sorted(zones, key=lambda z: -z["count"]),
             "points": points,
             "noise": sum(p.count for p, l in zip(a.current, labels) if l < 0),

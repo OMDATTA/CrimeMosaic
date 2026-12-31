@@ -1023,3 +1023,24 @@ th {
 tr:hover {
   background: var(--wash);
 }
+dialog[aria-label="Side by side"] {
+  width: min(96vw, 1180px);
+}
+.paired {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pairedMap {
+  height: 57dvh;
+  margin-top: 8px;
+  background: var(--wash);
+}
+@media (max-width: 700px) {
+  .paired {
+    grid-template-columns: 1fr;
+  }
+  .pairedMap {
+    height: 26dvh;
+  }
+}

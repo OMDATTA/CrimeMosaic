@@ -1,0 +1,76 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+try {
+  const p = await browser.newPage();
+  p.setDefaultTimeout(12000);
+  const errors = [];
+  p.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.log(e.message);
+  });
+  await p.route("https://*.basemaps.cartocdn.com/**", (r) => r.abort());
+  const base = "http://127.0.0.1:8000";
+  await p.goto(base);
+  const search = p.getByLabel("Find a country or archive");
+  for (const name of [
+    "Seville",
+    "Madrid",
+    "Paris",
+    "Berlin",
+    "Frankfurt",
+    "Heidelburg",
+    "Osaka",
+    "Tokyo",
+    "Seoul",
+    "Barcelona",
+    "Washington DC",
+  ]) {
+    console.log(name);
+    await search.fill(name);
+    await search.press("Enter");
+    await p.locator(".placeRows button").first().click();
+    await p.getByText("Fit results", { exact: true }).waitFor();
+    if (name === "Barcelona") {
+      await p.setViewportSize({ width: 390, height: 844 });
+      await p.getByLabel("Filter localities").fill("gotic");
+      await p.locator(".placeRows button").first().waitFor();
+      if (process.env.PREVIEW) await p.screenshot({ path: "/tmp/local.png" });
+      await p.setViewportSize({ width: 1280, height: 800 });
+    }
+    if (name !== "Washington DC")
+      await p.locator("dialog.locator").getByText("Close ×").click();
+  }
+  await p.getByText(/Open Washington DC district reports/).click();
+  await p.locator(".districtRow").nth(45).waitFor();
+  await p.goto(base + "/workspace?city=chi&month=2024-05");
+  await p.locator(".metric strong").getByText("22,206").waitFor();
+  await p.getByText(/25 years of reports/).click();
+  await p.getByText(/36 one-month/).waitFor();
+  await p.keyboard.press("Escape");
+  await p.getByRole("button", { name: "Compare", exact: true }).click();
+  await p.getByText("Compare linked maps").click();
+  await p.locator(".pairedMap").nth(1).waitFor();
+  await p.keyboard.press("Escape");
+  await p.getByRole("button", { name: "Data sources", exact: true }).click();
+  await p.getByLabel(/Deduplicate/).check();
+  const f = {
+    name: "a.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "ID,Date,Latitude,Longitude\n" +
+        [1, 2, 3, 4, 5].map((i) => i + ",2024-02-01,41.87,-87.65").join("\n"),
+    ),
+  };
+  await p
+    .locator("input[type=file]")
+    .setInputFiles([f, { ...f, name: "b.csv" }]);
+  await p.getByText(/5 duplicates removed/).waitFor();
+  assert.equal(await p.locator(".metric strong").innerText(), "5");
+  assert.deepEqual(errors, []);
+  console.log(
+    "City guides, DC, deep links, history, comparison and multi-file import passed",
+  );
+} finally {
+  await browser.close();
+}

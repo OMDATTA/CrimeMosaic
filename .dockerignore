@@ -1,0 +1,16 @@
+**
+!web/
+!web/**
+!public/
+!public/**
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!main.py
+!requirements.txt
+!api/
+!api/*.py
+!mosaic/
+!mosaic/*.py
+**/__pycache__/

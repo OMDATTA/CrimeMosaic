@@ -14,6 +14,16 @@ const france = {
   years: "2016–25",
 };
 export const districtCities = {
+  dc: {
+    name: "Washington DC",
+    country: "United States",
+    count: 46,
+    years: "2024",
+    source: "DC GIS · Metropolitan Police Department",
+    link: "https://maps2.dcgis.dc.gov/dcgis/rest/services/FEEDS/MPD/FeatureServer/6",
+    scope:
+      "2024 published incidents by DC planning cluster. Names describe combined areas. Four unassigned rows excluded. Missing offence groups count as zero in this release.",
+  },
   paris: { ...france, name: "Paris", count: 20 },
   lyon: { ...france, name: "Lyon", count: 9 },
   marseille: { ...france, name: "Marseille", count: 16 },

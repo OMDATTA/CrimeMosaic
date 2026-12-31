@@ -1,0 +1,15 @@
+{
+"madrid":["Madrid","724",40.417,-3.704,""],
+"barcelona":["Barcelona","724",41.388,2.17,"Barna"],
+"seville":["Seville","724",37.389,-5.985,"Sevilla"],
+"paris":["Paris","250",48.857,2.352,""],
+"lyon":["Lyon","250",45.76,4.835,""],
+"marseille":["Marseille","250",43.296,5.37,""],
+"berlin":["Berlin","276",52.52,13.405,""],
+"frankfurt":["Frankfurt","276",50.11,8.682,"Frankfurt am Main"],
+"heidelberg":["Heidelberg","276",49.41,8.7,"Heidelburg"],
+"tokyo":["Tokyo","392",35.68,139.75,"東京"],
+"osaka":["Osaka","392",34.694,135.502,"大阪"],
+"seoul":["Seoul","410",37.566,126.978,"서울"],
+"dc":["Washington DC","840",38.907,-77.037,"Washington D.C. Washington, DC District of Columbia"]
+}

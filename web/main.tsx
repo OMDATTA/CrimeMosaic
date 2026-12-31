@@ -1,3 +1,4 @@
+import { History, Quality, Pair } from "./Insights";
 import { Districts, DistrictCity } from "./Districts";
 import { cityPeriod } from "./data";
 import { useAreas, polygon } from "./places";
@@ -58,6 +59,13 @@ import {
   offset,
   save,
 } from "./data";
+function csvField(v: unknown) {
+  if (typeof v === "number") return String(v);
+  const s = String(v ?? "");
+  return (
+    '"' + (/^[\s]*[=+@-]/.test(s) ? "'" : "") + s.replaceAll('"', '""') + '"'
+  );
+}
 const repo = "https://github.com/OMDATTA/CrimeMosaic";
 const modes = ["Atlas", "Compare", "Cluster lab"];
 const fmtPos = (c: Cell) => c.lat.toFixed(3) + " / " + c.lng.toFixed(3);
@@ -68,6 +76,9 @@ const total = (d: Data, m: string, c: string) =>
     0,
   );
 function App() {
+  const [dedup, setDedup] = useState(false),
+    [metres, setMetres] = useState(0),
+    [matchDistance, setMatch] = useState(3200);
   const [districtCity, openDistrict] = useState<DistrictCity>("paris");
   const [screen, view] = useState<"world" | "atlas" | "india" | "districts">(
     location.pathname === "/workspace" ? "atlas" : "world",
@@ -232,7 +243,7 @@ function App() {
     bump((v) => v + 1);
     setCollapsed(false);
   }
-  async function sample(id: City) {
+  async function sample(id: City, linked = false) {
     invalidate();
     const ticket = epoch.current;
     setBusy("Opening archive…");
@@ -246,6 +257,13 @@ function App() {
           name: cities[id].name,
           origin: "Archive",
         });
+        if (linked) {
+          const q = new URLSearchParams(location.search),
+            m = q.get("month"),
+            v = q.get("category");
+          if (m && d.rows.some((r) => r[0] === m)) setMonth(m);
+          if (v && d.rows.some((r) => r[3] === v)) setCat(v);
+        }
       }
     } catch {
       if (ticket === epoch.current) {
@@ -255,7 +273,10 @@ function App() {
     }
   }
   useEffect(() => {
-    if (location.pathname === "/workspace") sample("chi");
+    if (location.pathname === "/workspace") {
+      const id = new URLSearchParams(location.search).get("city") || "chi";
+      sample(Object.hasOwn(cities, id) ? (id as City) : "chi", true);
+    }
     return cancel;
   }, []);
   useEffect(() => {
@@ -276,7 +297,9 @@ function App() {
     }, 1700);
     return () => clearInterval(timer);
   }, [play, months]);
-  function importFile(file?: File) {
+  function importFile(inputs: FileList | null) {
+    const files = Array.from(inputs || []),
+      file = files[0];
     if (!file) return;
     invalidate();
     setBusy("Reading file…");
@@ -302,7 +325,7 @@ function App() {
       cancel();
       setErr("File reader stopped. Use the converter for large datasets.");
     };
-    w.postMessage({ file, year });
+    w.postMessage({ file, year, files, dedup, metres });
   }
   async function fetchData(analysis = false) {
     invalidate();
@@ -338,7 +361,8 @@ function App() {
             previous: prevPoints,
             radius,
             minimum: min,
-            k,
+            k: Math.min(k, points.length),
+            match_distance: matchDistance,
           }),
         );
         if (epoch.current === ticket) setReport(result);
@@ -384,6 +408,13 @@ function App() {
   function download(kind: string) {
     const base = "crimemosaic-" + month;
     const metadata = {
+      city: src?.name,
+      country: c?.country,
+      algorithm: report ? model : null,
+      exportedAt: new Date().toISOString(),
+      excluded: data?.excluded,
+      duplicates: data?.duplicates,
+      conflicts: data?.conflicts,
       source: c?.link || "Local",
       origin: src?.origin,
       month,
@@ -394,8 +425,11 @@ function App() {
       displayThreshold: mode === "Cluster lab" ? floor : 5,
       scope: c?.scope,
       units: "reported rows per grid cell",
-      parameters: report ? { radius, minimum: min, k } : null,
+      parameters: report
+        ? { radius, minimum: min, k: Math.min(k, points.length), matchDistance }
+        : null,
     };
+    const labels = new Map(zone?.points.map((p) => [key(p), p.label]));
     if (kind === "JSON")
       save(
         base + ".json",
@@ -413,8 +447,7 @@ function App() {
             properties: {
               count: p.count,
               centre_area: geo.place(p) || null,
-              cluster:
-                zone?.points.find((z) => key(z) === key(p))?.label ?? null,
+              cluster: labels.get(key(p)) ?? null,
             },
           })),
         }),
@@ -423,8 +456,32 @@ function App() {
       save(
         base + ".csv",
         [
-          "month,center_lat,center_lng,report_count",
-          ...points.map((p) => [month, p.lat, p.lng, p.count].join(",")),
+          "month,center_lat,center_lng,report_count,area,city,country,category,source,algorithm,cluster,grid_lat,grid_lng,threshold,exported_at,radius,minimum,k,match_distance",
+          ...points.map((p) =>
+            [
+              month,
+              p.lat,
+              p.lng,
+              p.count,
+              geo.place(p),
+              metadata.city,
+              metadata.country,
+              metadata.category,
+              metadata.source,
+              metadata.algorithm,
+              labels.get(key(p)),
+              data?.dy,
+              data?.dx,
+              metadata.displayThreshold,
+              metadata.exportedAt,
+              metadata.parameters?.radius,
+              metadata.parameters?.minimum,
+              metadata.parameters?.k,
+              metadata.parameters?.matchDistance,
+            ]
+              .map(csvField)
+              .join(","),
+          ),
         ].join("\n"),
       );
     if (kind === "Print") {
@@ -433,6 +490,12 @@ function App() {
       setTimeout(() => window.print(), 150);
     }
   }
+  const archiveLink =
+    src?.origin === "Archive" && src.city
+      ? location.origin +
+        "/workspace?" +
+        new URLSearchParams({ city: src.city, month, category: cat })
+      : "";
   const canRun =
     points.length >= 2 && points.length <= 1200 && prevPoints.length <= 1200;
   const alert = err && (
@@ -469,7 +532,9 @@ function App() {
             Globe
           </button>
           {screen === "districts" && (
-            <button aria-pressed="true" disabled>Districts</button>
+            <button aria-pressed="true" disabled>
+              Districts
+            </button>
           )}
           {screen === "india" && (
             <button aria-pressed="true" onClick={() => travel("india")}>
@@ -634,6 +699,20 @@ function App() {
                     {fmt(n - points.reduce((s, p) => s + p.count, 0))} records
                     below display threshold
                   </p>
+                  <button
+                    className="outline full"
+                    onClick={() => open("Dataset quality")}
+                  >
+                    Dataset quality & totals
+                  </button>
+                  {src.city === "chi" && (
+                    <button
+                      className="text"
+                      onClick={() => open("Chicago history")}
+                    >
+                      25 years of reports & backtests ↗
+                    </button>
+                  )}
                   {mode === "Atlas" && (
                     <>
                       <section>
@@ -753,6 +832,14 @@ function App() {
                   {mode === "Compare" && (
                     <section>
                       <h2>Period comparison</h2>
+                      {hasPrior && !!(points.length + prevPoints.length) && (
+                        <button
+                          className="outline full"
+                          onClick={() => open("Side by side")}
+                        >
+                          Compare linked maps
+                        </button>
+                      )}
                       {!hasPrior ? (
                         <p>Choose another month to compare.</p>
                       ) : (
@@ -892,7 +979,22 @@ function App() {
                           ["Reports per cell", floor, 5, 100, 5, setFloor],
                           ["Radius (m)", radius, 200, 5000, 100, setRadius],
                           ["Minimum cells", min, 2, 15, 1, setMin],
-                          ["K-Means centres", k, 2, 12, 1, setK],
+                          [
+                            "Match limit (m)",
+                            matchDistance,
+                            100,
+                            20000,
+                            100,
+                            setMatch,
+                          ],
+                          [
+                            "K-Means centres",
+                            Math.max(2, Math.min(k, points.length)),
+                            2,
+                            Math.max(2, Math.min(12, points.length)),
+                            1,
+                            setK,
+                          ],
                         ] as const
                       ).map(([label, val, low, hi, step, set]) => (
                         <label className="slider" key={label}>
@@ -987,8 +1089,24 @@ function App() {
                       category.
                     </p>
                   )}
+                  {zone && (
+                    <p>
+                      Grouped {(zone.coverage * 100).toFixed(1)}% of eligible
+                      reports · {zone.sample_size} silhouette samples{" "}
+                      {zone.effective_k != null
+                        ? "· Effective K " + zone.effective_k
+                        : ""}
+                    </p>
+                  )}
                   <section className="source">
                     <small>Source & coverage</small>
+                    {archiveLink && (
+                      <p>
+                        <a href={archiveLink} target="_blank" rel="noreferrer">
+                          Permalink to these filters ↗
+                        </a>
+                      </p>
+                    )}
                     <p>
                       {c ? (
                         <a href={c.link} target="_blank" rel="noreferrer">
@@ -1007,6 +1125,12 @@ function App() {
                         : src.origin === "Local"
                           ? "No deduplication"
                           : "Geolocated rows only"}
+                      {data!.conflicts
+                        ? " · " + fmt(data!.conflicts) + " conflicting groups"
+                        : ""}
+                      {data!.missingIds
+                        ? " · " + fmt(data!.missingIds) + " missing IDs"
+                        : ""}
                       {data!.outsideYear
                         ? " · " + fmt(data!.outsideYear) + " outside year"
                         : ""}
@@ -1181,6 +1305,23 @@ function App() {
             <X />
           </button>
         </div>
+        {modal === "Chicago history" && <History />}
+        {modal === "Dataset quality" && src && (
+          <Quality
+            data={src.data}
+            name={src.name}
+            months={months}
+            counts={counts}
+            cat={cat}
+          />
+        )}
+        {modal === "Side by side" && data && (
+          <Pair
+            now={points}
+            then={prevPoints}
+            {...{ month, previous, data, dark }}
+          />
+        )}
         {modal === "Data sources" && (
           <>
             <h3>Open a historical archive</h3>
@@ -1263,12 +1404,39 @@ function App() {
                   onChange={(e) => setYear(e.target.value)}
                 />
               </label>
+              <label>
+                Raw import grid
+                <select
+                  value={metres}
+                  onChange={(e) => setMetres(+e.target.value)}
+                >
+                  <option value={0}>Chicago reference grid</option>
+                  {[250, 500, 1000, 2000, 5000].map((m) => (
+                    <option value={m} key={m}>
+                      ≈ {m} m at first valid latitude
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={dedup}
+                  onChange={(e) => setDedup(e.target.checked)}
+                />{" "}
+                Deduplicate raw ID / Incident ID across files
+              </label>
+              <p>
+                Choose CSV files from one source, or one JSON file. First valid
+                ID in the selected year wins. Rows without IDs count separately.
+                Prepared files keep their grid and totals.
+              </p>
               <label
                 className="drop"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
-                  importFile(e.dataTransfer.files[0]);
+                  importFile(e.dataTransfer.files);
                 }}
               >
                 <Upload />
@@ -1276,16 +1444,17 @@ function App() {
                 <input
                   disabled={!!busy}
                   type="file"
+                  multiple
                   accept=".csv,.json"
                   onChange={(e) => {
-                    importFile(e.target.files?.[0]);
+                    importFile(e.target.files);
                     e.target.value = "";
                   }}
                 />
               </label>
               <p>
                 CSV streams locally in 1 MiB chunks. Select one year for large
-                files. Browser import counts every row. For overlapping Chicago
+                files. By default each valid row counts. For overlapping Chicago
                 CSVs or ZIP archives,{" "}
                 <a target="_blank" href={repo + "#large-files"}>
                   prepare a deduplicated file
@@ -1412,10 +1581,10 @@ function App() {
               to 100 sampled query cells, excluding noise, without weights.
             </p>
             <p>
-              Centre pairs are matched greedily by shortest distance within
-              twice the radius. Lines show differences between weighted centres,
-              not tracked people or proven migration. Recorded times cover both
-              periods and model scoring on the server.
+              Centre pairs are matched greedily by shortest distance within the
+              independent match limit. Lines show differences between weighted
+              centres, not tracked people or proven migration. Recorded times
+              cover both periods and model scoring on the server.
             </p>
             <h3>Location & privacy</h3>
             <p>

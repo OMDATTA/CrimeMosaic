@@ -817,3 +817,113 @@
 .context select[aria-label="Region or metro"] {
   width: 100%;
 }
+.sky:before {
+  background-image:
+    radial-gradient(#aed4ff68 0.7px, transparent 1px),
+    radial-gradient(#ebf8ff77 0.6px, transparent 1px);
+  background-position:
+    5px 11px,
+    31px 2px;
+  background-size:
+    73px 81px,
+    131px 117px;
+}
+.tags .placeTag {
+  color: #aff8f1;
+  border-color: #64cecf9c;
+}
+.pinMenu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+}
+.pinMenu button,
+.localOpen {
+  color: var(--teal);
+  background: var(--active);
+  font-size: 14px;
+}
+dialog.locator[open] {
+  display: grid;
+  grid-template-columns: minmax(300px, 32%) 1fr;
+  width: min(1120px, 96vw);
+  height: min(740px, 92dvh);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+.locator section,
+.placePanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.locator section {
+  padding: 18px;
+  gap: 10px;
+  overflow: auto;
+}
+.locator h2,
+.locator p {
+  margin: 0;
+}
+.locator h2 {
+  font-size: 24px;
+}
+.locator input {
+  width: 100%;
+}
+.placeRows {
+  flex: 1;
+  min-height: 80px;
+  overflow: auto;
+}
+.placeRows button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.placeRows button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--teal);
+}
+.placeMap {
+  flex: 1;
+  min-height: 0;
+  background: var(--wash);
+}
+.placeCaption {
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14px;
+}
+.locator a {
+  color: var(--teal);
+}
+@media (max-width: 740px) {
+  dialog.locator[open] {
+    grid-template-columns: 1fr;
+    grid-template-rows: 54% 46%;
+    height: 96dvh;
+  }
+  .locator section {
+    padding: 10px;
+    gap: 4px;
+  }
+  .locator p,
+  .locator .line {
+    font-size: 12px;
+  }
+  .locator h2 {
+    font-size: 18px;
+  }
+}
