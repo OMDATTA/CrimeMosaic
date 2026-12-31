@@ -1,6 +1,7 @@
 """CrimeMosaic public API. No raw incident upload endpoint."""
 
 from datetime import date
+from time import monotonic
 from typing import Literal
 
 import httpx
@@ -9,8 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from mosaic.analysis import Analysis, analyze
-from mosaic.workspaces import router, accounts, budget
 from mosaic.sources import CITIES, aggregate, url
+from mosaic.workspaces import accounts, budget, metrics, router
 
 app = FastAPI(
     title="CrimeMosaic",
@@ -25,6 +26,19 @@ app.include_router(router)
 
 
 @app.middleware("http")
+async def measured(request: Request, call_next):
+    if not request.url.path.startswith("/api/"):
+        return await limits(request, call_next)
+    start = monotonic()
+    status = 500
+    try:
+        response = await limits(request, call_next)
+        status = response.status_code
+        return response
+    finally:
+        metrics.observe(status, monotonic() - start)
+
+
 async def limits(request: Request, call_next):
     if request.url.path.startswith(
         (

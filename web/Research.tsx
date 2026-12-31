@@ -507,6 +507,18 @@ type Roll = {
   silhouette?: number;
 };
 function Trends() {
+  type Score = { mae: number; rmse: number; n: number };
+  const { data: models } = useAsset<
+    Record<
+      string,
+      {
+        version: string;
+        cells: number;
+        held: number;
+        results: Record<string, { time: Score; block: Score }>;
+      }
+    >
+  >("spatial-models.json");
   const { data: history } =
     useAsset<Record<string, { version: string; tests: Roll[] }>>(
       "rolling.json",
@@ -660,6 +672,45 @@ function Trends() {
           <button onClick={() => download(city + "-rolling", history?.[city])}>
             Export 24 checks ↓
           </button>
+        </details>
+      )}
+      {models?.[city]?.version === d.version && models?.[city] && (
+        <details>
+          <summary>Spatial validation · Graph network and transformer</summary>
+          <p>
+            Next-month report counts · final six months. Each estimate uses six
+            prior months. {models[city].held} of {models[city].cells} cells in 4
+            × 4 blocks were withheld from training as targets and neighbours.
+            Their own histories remain available. Only complete windows are
+            scored.
+          </p>
+          <div style={{ overflowX: "auto" }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Time MAE / RMSE</th>
+                  <th>Held blocks MAE / RMSE</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(models[city].results).map(([name, v]) => (
+                  <tr key={name}>
+                    <td>{name}</td>
+                    {[v.time, v.block].map((r, i) => (
+                      <td key={i}>
+                        {r.mae} / {r.rmse} · n={r.n}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Lower errors are better. Sparse locations are underrepresented.
+            These are historical evaluations.
+          </p>
         </details>
       )}
       <h3>Largest increases · paired cells</h3>

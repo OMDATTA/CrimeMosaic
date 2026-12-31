@@ -1,3 +1,4 @@
+import { CompareCities } from "./CompareCities";
 import fallback from "./countryIndex.json";
 import { countriesInfo } from "./Context";
 import { Country, fold } from "./Locator";
@@ -608,6 +609,7 @@ export default function Globe({
               </div>
             )}
           </div>
+          <CompareCities />
           <div className="worldHead">
             <small>Countries with reports</small>
             <span>10</span>

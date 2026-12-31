@@ -70,3 +70,18 @@ Run `python -m scripts.release` to fetch new copies of the same study periods, r
 ## Limits
 
 The archives differ in definitions, missingness, geography and period. We did not estimate an individual outcome or validate operational deployment. No incident-level times, resident populations, transport distances or land uses were inferred for datasets lacking them. Future work should examine calendar drift, changing boundaries, held-out cities and alternate grid resolutions before any operational use.
+
+## Spatial holdout study
+
+[Training code](scripts/spatial_models.py) and [full scores](public/spatial-models.json) cover 36 months in Chicago and San Francisco. The first 24 months define a panel of consistently visible cells. Deterministic 4 × 4 blocks hold out 80 of 400 Chicago cells and 31 of 164 San Francisco cells. The first 24 target months after six months of history train the models. The last six evaluate one-month-ahead estimates using observed rolling histories. Missing windows are excluded. Holdout cells supply neither training targets nor neighbour messages. Their own lagged observations are available at prediction time, so this evaluates transfer with history.
+
+| Model | Chicago held-block MAE | San Francisco held-block MAE |
+| --- | ---: | ---: |
+| Last month | 10.34 | 12.53 |
+| Six-month mean | 9.31 | 9.29 |
+| Gamma–Poisson | 9.28 | 9.29 |
+| Spatial Gamma–Poisson | 9.28 | 9.30 |
+| Graph network | 10.14 | 11.01 |
+| Spatial transformer | 9.87 | 11.08 |
+
+Gamma–Poisson shrinkage uses a training-only empirical prior, with optional adjacent-cell means. The graph network combines each encoded history with a mean over adjacent cells. The transformer attends over six paired local and neighbour values with learned positions. Both train for 40 epochs with Adam, learning rate 0.01 and seed 42. The simple mean remains a strong benchmark. Small MAE gaps on one split provide limited evidence of generalisation. The experiment excludes sparsely reported locations and cannot predict individual incidents.

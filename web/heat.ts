@@ -9,6 +9,8 @@ export function heatLayer(
   dy: number,
   layer: L.LayerGroup,
   logarithmic = false,
+  widths?: number[],
+  opacity = 1,
 ) {
   if (!points.length) return false;
   let left = 180,
@@ -25,6 +27,7 @@ export function heatLayer(
     return false;
   const width = Math.round((right - left) / dx) + 5,
     height = Math.round((top - bottom) / dy) + 5;
+  if (width * height > 4000000 || Math.max(width, height) > 8192) return false;
   const scale = Math.max(
     1,
     Math.min(12, Math.floor(1024 / Math.max(width, height))),
@@ -34,16 +37,23 @@ export function heatLayer(
     h = (canvas.height = scale * height);
   const pixels = new Float32Array(w * h);
   let peak = 0;
-  for (const p of points) {
+  for (const [index, p] of points.entries()) {
+    const sigma = widths?.[index] ?? 0.74,
+      r = Math.ceil(2.5 * sigma);
     const x0 = Math.round(scale * ((p.lng - left) / dx + 2.5)),
       y0 = Math.round(scale * ((top - p.lat) / dy + 2.5));
-    for (let y = y0 - 2 * scale; y <= y0 + 2 * scale && y < h; y++)
-      for (let x = x0 - 2 * scale; x <= x0 + 2 * scale && x < w; x++) {
+    for (let y = Math.max(0, y0 - r * scale); y <= y0 + r * scale && y < h; y++)
+      for (
+        let x = Math.max(0, x0 - r * scale);
+        x <= x0 + r * scale && x < w;
+        x++
+      ) {
         const d = ((x - x0) ** 2 + (y - y0) ** 2) / (scale * scale);
-        if (d <= 4)
+        if (d <= r * r)
           peak = Math.max(
             peak,
-            (pixels[y * w + x] += p.count * Math.exp(-d / (2 * 0.74 * 0.74))),
+            (pixels[y * w + x] +=
+              (p.count * Math.exp(-d / (2 * sigma * sigma))) / (sigma * sigma)),
           );
       }
   }
@@ -74,7 +84,7 @@ export function heatLayer(
       [bottom - dy * 2.5, left - dx * 2.5],
       [top + dy * 2.5, right + dx * 2.5],
     ],
-    { interactive: false },
+    { interactive: false, opacity },
   ).addTo(layer);
   return true;
 }

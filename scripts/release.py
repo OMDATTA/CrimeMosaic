@@ -17,7 +17,25 @@ FILES = [
     "sf-history.txt",
     "outlook.json",
     "rolling.json",
+    "spatial-models.json",
+    "fine.txt",
+    "context-chi.txt",
+    "regions-extra.json",
 ]
+
+
+def drift(old, new):
+    alerts = []
+    rows = []
+    for city, data in old.items():
+        for method, results in data["results"].items():
+            for split, prior in results.items():
+                score = new[city]["results"][method][split]
+                key = [city, method, split]
+                rows.append(dict(key=key, previous=prior, current=score))
+                if score["mae"] > 1.2 * prior["mae"] or score["n"] < 0.8 * prior["n"]:
+                    alerts.append(key)
+    return dict(alerts=alerts, comparisons=rows)
 
 
 def candidate(root, offline=False):
@@ -32,6 +50,11 @@ def candidate(root, offline=False):
                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
             )
         shutil.copytree("public/data", stage / "public/data")
+
+        (stage / "public/districts").mkdir()
+        shutil.copyfile(
+            "public/districts/seoul.txt", stage / "public/districts/seoul.txt"
+        )
 
         def run(*args):
             subprocess.run(
@@ -51,6 +74,8 @@ def candidate(root, offline=False):
             run("scripts.outlook", "cache")
             run("scripts.benchmark")
             run("scripts.rolling")
+            run("scripts.spatial_models")
+            run("scripts.detail", "cache")
         run("unittest", "discover", "-s", "tests", "-p", "test_research.py")
         manifest = {
             f: hashlib.sha256((stage / "public" / f).read_bytes()).hexdigest()
@@ -60,7 +85,18 @@ def candidate(root, offline=False):
         target.mkdir()
         for f in FILES:
             shutil.copyfile(stage / "public" / f, target / f)
+        baseline = json.loads(Path("public/spatial-models.json").read_text())
+        candidate_models = json.loads((target / "spatial-models.json").read_text())
+        report = drift(baseline, candidate_models)
+        (target / "drift.json").write_text(json.dumps(report, indent=2))
+        manifest["drift.json"] = hashlib.sha256(
+            (target / "drift.json").read_bytes()
+        ).hexdigest()
         (target / "manifest.json").write_text(json.dumps(manifest, indent=2))
+        if report["alerts"]:
+            raise RuntimeError(
+                f"Review model drift in {target}/drift.json before promotion"
+            )
         return target
 
 
@@ -69,7 +105,7 @@ def publish(target):
     import boto3
 
     client = boto3.client("s3", endpoint_url=os.getenv("ATLAS_S3_ENDPOINT"))
-    for f in [*FILES, "manifest.json"]:
+    for f in [*FILES, "drift.json", "manifest.json"]:
         client.upload_file(
             str(target / f), os.environ["ATLAS_BUCKET"], f"research/{target.name}/{f}"
         )

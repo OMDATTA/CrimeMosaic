@@ -67,7 +67,9 @@ class Access(BaseModel):
 
 
 def accounts():
-    if not os.environ.get("ATLAS_VIEW_DB") or os.environ.get("VERCEL"):
+    if not (
+        os.getenv("ATLAS_VIEW_DB") or os.getenv("ATLAS_VIEW_DSN")
+    ) or os.environ.get("VERCEL"):
         return {}
     try:
         data = json.loads(os.environ.get("ATLAS_ACCOUNTS", "{}"))
@@ -91,18 +93,35 @@ def identify(auth: HTTPAuthorizationCredentials | None = Depends(bearer)):
 
 
 def connect():
-    db = sqlite3.connect(os.environ["ATLAS_VIEW_DB"], timeout=3)
+    if dsn := os.getenv("ATLAS_VIEW_DSN"):
+        try:
+            import psycopg
+
+            db = psycopg.connect(
+                dsn, connect_timeout=4, options="-c statement_timeout=4000"
+            )
+        except Exception:
+            raise HTTPException(503, "Bookmark storage unavailable") from None
+    else:
+        db = sqlite3.connect(os.environ["ATLAS_VIEW_DB"], timeout=3)
     db.execute(
         "CREATE TABLE IF NOT EXISTS bookmarks(owner TEXT PRIMARY KEY, payload TEXT NOT NULL)"
     )
+    db.commit()
     return db
+
+
+def query(db, sql, params):
+    return db.execute(
+        sql if isinstance(db, sqlite3.Connection) else sql.replace("?", "%s"), params
+    )
 
 
 @router.get("/workspaces")
 def get_views(identity=Depends(identify)):
     with closing(connect()) as db:
-        row = db.execute(
-            "SELECT payload FROM bookmarks WHERE owner=?", (identity[0],)
+        row = query(
+            db, "SELECT payload FROM bookmarks WHERE owner=?", (identity[0],)
         ).fetchone()
     return dict(views=json.loads(row[0]) if row else [], role=identity[1])
 
@@ -113,14 +132,37 @@ def save_views(data: Bookmarks, identity=Depends(identify)):
         raise HTTPException(403, "Read-only account")
     with closing(connect()) as db, db:
         if data.views:
-            db.execute(
-                "INSERT OR REPLACE INTO bookmarks VALUES (?,?)",
+            query(
+                db,
+                "INSERT INTO bookmarks(owner,payload) VALUES (?,?) ON CONFLICT(owner) DO UPDATE SET payload=excluded.payload",
                 (identity[0], json.dumps(data.views)),
             )
         else:
-            db.execute("DELETE FROM bookmarks WHERE owner=?", (identity[0],))
+            query(db, "DELETE FROM bookmarks WHERE owner=?", (identity[0],))
     log.info("archive bookmarks updated role=%s count=%d", identity[1], len(data.views))
     return data
+
+
+class Metrics:
+    """Fixed-size counters, with no paths, client identifiers or location data."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.counts = dict(requests=0, errors=0, limited=0, slow=0)
+
+    def observe(self, status, elapsed):
+        with self.lock:
+            self.counts["requests"] += 1
+            self.counts["errors"] += int(status >= 500)
+            self.counts["limited"] += int(status == 429)
+            self.counts["slow"] += int(elapsed > 1)
+
+    def snapshot(self):
+        with self.lock:
+            return self.counts.copy()
+
+
+metrics = Metrics()
 
 
 @router.get("/admin/usage")
@@ -129,9 +171,10 @@ def usage(identity=Depends(identify)):
         raise HTTPException(403, "Administrator access required")
     with closing(connect()) as db:
         return dict(
+            process=metrics.snapshot(),
             accountsWithBookmarks=db.execute(
                 "SELECT count(*) FROM bookmarks"
-            ).fetchone()[0]
+            ).fetchone()[0],
         )
 
 

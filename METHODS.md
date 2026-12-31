@@ -20,7 +20,7 @@ The browser decodes Base64-encoded gzip snapshots in public/data. To rebuild fro
 
 ## Globe and archived layers
 
-The globe uses [world-atlas](https://github.com/topojson/world-atlas) boundaries derived from Natural Earth. The city heat layer smooths visible counts with a Gaussian kernel (0.74 grid units, cutoff at two units) and scales colour by the square root of relative intensity. The scale changes with the selection. Use grid counts for exact comparisons. Neither area nor population is normalised.
+The globe uses [world-atlas](https://github.com/topojson/world-atlas) boundaries derived from Natural Earth. The city heat layer smooths visible counts with an adjustable Gaussian kernel (adaptive by default) and scales colour by the square root of relative intensity. The scale changes with the selection. Use grid counts for exact comparisons. Neither area nor population is normalised.
 
 **India.** The contributed NCRB district compilation (2017–2022) has one year, state, district and registration-circle label per row, plus 25 count fields. Counts are reproduced from the supplied CSV and have not been independently reconciled with annual NCRB publications. State codes conflict in the file, so the explorer groups by name within each year. Names and boundaries can change. Select one category at a time because categories may overlap. The optional tile layout is schematic. No street coordinates were inferred.
 
@@ -85,7 +85,7 @@ Selecting an area opens its highest-count cell. Dimensions approximate north–s
 - The worker keeps aggregates rather than raw rows. It stops above 200,000 groups or 500 categories. Select a year and use a categorical field. For a large history, import one year at a time. Browser memory and storage are device-dependent.
 - The Chicago converter requires ID, date, latitude, longitude and a category. Only Chicago-area coordinates are accepted. The converter prefers the latest valid Updated On or Updated At value per ID. It then orders by incident timestamp and filters by year. Conflicts count IDs with divergent incident fields across all valid rows. Ties use ascending latitude, longitude and category. Review conflicting revisions separately. Missing IDs or dates are excluded. Invalid CSV structure stops conversion. The converter uses a 512 MB DuckDB memory setting and temporary disk for larger workloads. ZIP files expand one CSV at a time. Use trusted inputs and allow free storage for expansion and sorting.
 - The browser suppresses map cells with fewer than five matching records. Totals include them. Snapshots and prepared files contain smaller aggregate bins, so display suppression alone is not a privacy guarantee. Keep confidential data and categories out of public files.
-- The browser never posts the raw file to this API. Running both models sends visible cell centres and counts for two periods. Street tiles reveal the viewed area to CARTO. Disable them in Layers before using location or importing private geographic data. GPS requires browser permission and a secure context or localhost. Stop following to remove the marker. GPS is excluded from analytical exports.
+- The browser never posts the raw file to this API. Running both models sends visible cell centres and counts for two periods. External tiles can reveal the viewed area to CARTO, OpenFreeMap, NASA or the terrain host. Manual route requests disclose endpoints to the configured router. Disable them in Layers before using location or importing private geographic data. GPS requires browser permission and a secure context or localhost. Stop following to remove the marker. GPS is excluded from analytical exports.
 
 ## Cluster lab
 
@@ -139,3 +139,19 @@ Browser deduplication is optional. It retains the first valid row per ID within 
 ## Chicago community archives
 
 Run `python scripts/communities.py` to retrieve annual counts grouped by the published community area field from [Chicago Police](https://data.cityofchicago.org/d/ijzp-q8t2). The 77-name boundary file follows community code order. Missing or invalid area codes contribute only to the unassigned total. Counts below five are omitted from the area view. Historical completeness varies, particularly in early years. Boundary shapes use the existing simplified snapshot. The monthly and annual extracts may reflect different publisher revisions. Never add them together.
+
+## Fine grids and geographic context
+
+[The extraction script](scripts/detail.py) contains source URLs, bounding boxes, dates and consistency checks. It reuses [publisher queries](mosaic/sources.py) for Chicago, San Francisco and Police.uk. New York uses NYPD complaint start dates and LA uses LAPD occurrence dates. Each resolution uses a fixed reference latitude per city and a spherical approximation. All types are combined. Each bin must contain at least five valid reports. Coverage is the retained count divided by valid points before suppression. London covers a one-mile search around the centre. Repeated releases at multiple scales can reveal information by subtraction. These grids are for public sources only.
+
+The regional tables use NCRB Crime in India 2022 table 1B.3 (official rates, rounded 2011 denominators), NPA 2024 table 3, Seoul district records with the 2017 Q1 population workbook mirrored by PinkWink, and French SSMSI 2025 municipal counts with INSEE denominators. Seoul rates use only 2017 counts. France uses victims of physical violence outside the family. Japan shows counts alone. Check table order against the source PDFs before publishing a refresh.
+
+Chicago rail points use CTA stop identifiers grouped by map ID. Parks use representative interior points from Chicago Park District polygons. Neither measures walking distance to an entrance. The street lookup uses the closest segment among returned OpenFreeMap features. A nearby street or park does not establish an incident location or cause.
+
+## Peak detection and route coverage
+
+The automatic bandwidth minimises absolute leave-one-cell-out error on a deterministic sample of up to 350 visible cells with neighbours. Adaptive widths scale with the square root of mean count divided by local count and are clamped to 0.45–2 cells. Density uses count-weighted Gaussian kernels divided by squared width. Up to ten separated maxima are selected at occupied centres. A peak label shows the raw cell count.
+
+The local Gi* statistic includes the focal cell and observed neighbours within two grid units. Positive scores use a two-sided normal approximation, other scores receive p = 1. Benjamini–Hochberg adjustment covers visible cells in this selection. The purple threshold is exploratory. Suppression, spatial dependence and repeated filter changes limit inference. Missing cells are unknown.
+
+Routes are sampled at segment midpoints after subdivision to at most 20 metres. Haversine lengths weight the reported cell mean over observed portions only. Coverage uses total route length as denominator. Overlapping peak radii count a travelled segment once. Routes with little overlap with mapped cells are difficult to compare. No field estimates the probability of harm. The bundled driving example uses OSRM and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

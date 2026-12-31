@@ -56,3 +56,18 @@ The scheduled job stages refreshed copies of the study periods on the fourth of 
 Only invoke the optional flags on an authorised deployment. With MLFLOW_TRACKING_URI configured, --track logs the public model errors and settings. With ATLAS_BUCKET, standard AWS credentials and optionally ATLAS_S3_ENDPOINT, --upload sends the five public artifacts and their manifest to a versioned object prefix. Both flags belong to python -m scripts.release. They are off by default.
 
 Run `sh ops/check-dependencies.sh` to check npm and Python dependencies. The scan needs registry access. For the Compose database, `sh ops/backup.sh` creates a restricted dump and verifies its catalog. Run `sh ops/restore-drill.sh private/backups/FILE.dump` with an actual dump name to restore into a disposable database and inspect row counts. Keep encrypted backups outside the host and schedule checks using the deployment's approved retention policy. These scripts do not back up the optional SQLite bookmark file.
+
+## Deployment extensions
+
+- Keep the default router for occasional demonstrations only. For production set VITE_ROUTER_URL at build time to an HTTPS OSRM-compatible origin without a trailing slash. Add that exact origin to connect-src in vercel.json and configure CORS on the router. Never put secrets in browser environment variables. GeoJSON and the Chicago example work without a router. The full vector map is a separate on-demand WebGL bundle. Satellite and hillshade depend on external tile availability.
+- On persistent hosts, ATLAS_VIEW_DSN selects PostgreSQL over SQLite with the same ATLAS_ACCOUNTS roles. Build Docker with WAREHOUSE=1 for psycopg. Use a dedicated restricted database with TLS verification, a writable bookmarks table and protected connection secrets. Back up this database separately if it is external to Compose. Vercel server bookmarks remain disabled. The admin usage endpoint also counts API requests, 5xx responses, 429s and requests exceeding one second per process since start.
+- For a fresh build of the research artifacts install requirements-research.txt, CPU PyTorch and Poppler's pdftotext. Run the commands below from the repository root. The full release also rebuilds the historical models, needs the other research dependencies described above and contacts the sources. Use an empty disposable cache for a fresh download.
+
+```sh
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+python -m scripts.detail private/detail-cache
+python -m scripts.spatial_models
+python -m scripts.release --offline
+```
+
+The offline command validates bundled artifacts without refitting. A staged drift.json compares each temporal and held-block score with the current public baseline. More than 20% growth in MAE or more than 20% loss of evaluation samples stops automatic tracking and upload for review. These are operational thresholds. Inspect source changes, differences in coverage and the generated manifest before promoting data. For a managed deployment configure the worker, scheduler, database backups, alert delivery and object-store access separately.

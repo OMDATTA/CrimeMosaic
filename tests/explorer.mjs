@@ -92,7 +92,7 @@ try {
     ),
   };
   await p
-    .locator("input[type=file]")
+    .locator("input[type=file][multiple]")
     .setInputFiles([f, { ...f, name: "b.csv" }]);
   await p.getByText(/5 duplicates removed/).waitFor();
   assert.equal(await p.locator(".metric strong").innerText(), "5");
@@ -102,7 +102,7 @@ try {
     lat: 41.001 + Math.floor(i / 1000) * 0.01,
     lng: -87.001 + (i % 1000) * 0.013,
   }));
-  await p.locator("input[type=file]").setInputFiles({
+  await p.locator("input[type=file][multiple]").setInputFiles({
     name: "cap.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(rows)),

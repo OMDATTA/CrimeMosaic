@@ -1,0 +1,142 @@
+.signals,
+.fineChoice {
+  margin: 10px 0;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 14px;
+}
+.signals summary,
+.fineChoice summary {
+  color: var(--teal);
+  cursor: pointer;
+  font-weight: 600;
+}
+.signals p,
+.fineChoice p {
+  font-size: 13px;
+  line-height: 1.42;
+  margin: 0.65em 0;
+  color: var(--muted);
+}
+.signals label {
+  display: block;
+  margin: 10px 0;
+}
+.signals input:not([type="checkbox"]),
+.fineChoice select {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--teal);
+}
+.signals input:not([type="checkbox"], [type="range"]) {
+  border: 1px solid var(--line);
+  background: var(--wash);
+  border-radius: 6px;
+  padding: 8px;
+}
+.signals .line button {
+  white-space: nowrap;
+}
+.signals .peakList {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.peakList button,
+.signals .routeScore {
+  background: var(--wash);
+  font-size: 13px;
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+}
+.peakCard {
+  border-left: 3px solid #ee6426;
+  padding: 8px 10px;
+  margin: 10px 0;
+  background: var(--wash);
+}
+.signals .routeScore {
+  display: grid;
+  text-align: left;
+  gap: 4px;
+  margin: 7px 0;
+  width: 100%;
+  justify-content: start;
+}
+.signals button[aria-pressed="true"] {
+  background: var(--active);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.routeStudy {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.signalDot {
+  background: #c24112;
+  color: white;
+  font: 700 12px/20px system-ui;
+  text-align: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #14273175;
+}
+.signalDot.confirmed {
+  background: #8d1655;
+}
+.signalDot.picked {
+  outline: 3px solid #152943;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signalDot:after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 2px solid #ee6325;
+    border-radius: 50%;
+    animation: echoPeak 2.4s ease-out 2;
+  }
+  @keyframes echoPeak {
+    to {
+      transform: scale(1.65);
+      opacity: 0;
+    }
+  }
+}
+.nearAlert {
+  position: absolute;
+  top: 81px;
+  left: 16px;
+  max-width: calc(100% - 100px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 7px 10px;
+  z-index: 2;
+}
+.nearAlert.inside {
+  border: 2px solid #da6417;
+}
+.mapbar .pop {
+  max-height: min(420px, 60dvh);
+  overflow: auto;
+}
+.mapbar .pop select {
+  width: 100%;
+}
+@media (max-width: 759px) {
+  .nearAlert {
+    top: 58px;
+    left: 6px;
+    max-width: calc(100% - 61px);
+    font-size: 11px;
+  }
+  .signals button {
+    min-height: 34px;
+  }
+}

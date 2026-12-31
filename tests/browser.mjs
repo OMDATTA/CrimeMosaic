@@ -274,7 +274,7 @@ try {
     390,
   );
   await p.locator(".actions button").last().click();
-  const file = p.locator("input[type=file]");
+  const file = p.locator("input[type=file][multiple]");
   await file.setInputFiles({
     name: "demo.csv",
     mimeType: "text/csv",

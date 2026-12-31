@@ -17,6 +17,18 @@ For example, a Chicago neighbourhood can record more reports in June even as its
 
 **Orange pins mark places.** Select a city labelled **Reports** to see which figures are available. Geographic coverage is wider than the crime datasets. A location without a report layer has no published count in this atlas.
 
+## Find and compare hotspots
+
+1. Open **Chicago → Atlas → High-resolution grids**. Choose 100, 250 or 500 metres and select **Open detailed heatmap**. Compare retained reports before switching resolution. Hiding small cells changes apparent density.
+2. In **Hotspots & routes**, select a numbered peak. The outline shows the cell behind the pin. Orange indicates a local maximum. Purple indicates a positive local statistic that passes the adjusted threshold. Inspect the month, cell size, report count and nearby streets. Chicago also shows rail stations, park reference points and a citywide hourly distribution.
+3. Use the location crosshair to see the approximate distance to a displayed peak. The radius and optional notifications apply while Heat is open. A historical cluster does not predict personal risk. Disable map tiles before using GPS if you want to avoid revealing your viewport to tile providers.
+4. Open **Compare travel routes → Compare two Chicago routes** for a bundled example. Compare distance, estimated travel time, the fraction with visible data and distance near peaks. You can load GeoJSON locally. Choosing **Request driving routes** sends two manually selected endpoints to a third-party router. Avoid sensitive endpoints.
+5. On the globe, **Compare cities & regions** puts two areas from the same statistical series side by side. Export the comparison as JSON. The tables cover 19 Indian metros, 47 Japanese prefectures, 25 Seoul districts and 20 French municipalities. Definitions, population years and units are shown with the comparison.
+
+Fine grids cover May and June 2024 for Chicago, San Francisco and central London, plus June and December 2025 for central London and June 2024 for New York and Los Angeles. These are separate historical extracts. Some series are partial, especially Los Angeles. The markers identify **approximate grid centres**. Suppression, geocoding and source rounding limit spatial precision.
+
+Open **Cluster lab → Research lab → Monthly change → Spatial validation** to compare graph and transformer models, two Gamma–Poisson estimators and two baselines. See [evaluation results](RESEARCH.md), [data sources and map methods](METHODS.md) and [deployment settings](OPERATIONS.md).
+
 ## Research lab
 
 Open **Atlas → Cluster lab → Research lab** from any incident archive. The four tabs answer different questions.
@@ -178,9 +190,9 @@ The published model comparison uses common cells per archive and reports silhoue
 
 | Area | Available now | Remaining deployment or data work |
 | --- | --- | --- |
-| Maps | Orange marker groups, full screen, loaded-street proximity, optional building outlines, address and external Google Maps links for terrain and satellite views | Coverage depends on providers. Integrated imagery and house-number geocoding would need an appropriate provider agreement. |
-| India | Matching city and state names can open district reports directly for 2017–22 | District counts remain distinct from municipal incidents. Additional verified incident archives are needed. |
-| Analysis | Interactive experiments, published five-model benchmarks and 48 rolling density evaluations | Extend comparable time series beyond Chicago and San Francisco and validate the remaining cities. |
+| Maps | Orange marker groups, full screen, loaded-street proximity, optional building outlines, vector streets, shaded relief, regional satellite imagery and route comparison | Coverage depends on providers. Use a dedicated routing service for sustained traffic. House-number precision is outside the scope of the records. |
+| India | District reports for 2017–22 and 19 metro comparisons | District counts remain distinct from municipal incidents. Additional verified incident archives are needed. |
+| Analysis | Interactive experiments, published five-model benchmarks and 48 rolling density evaluations plus six spatial forecast comparisons | Extend comparable time series beyond Chicago and San Francisco and validate the remaining cities. |
 | Forecasting | Seasonal and moving-average baselines, Random Forest, XGBoost, LSTM, Isolation Forest and SHAP | Validate on new periods and geographies before considering operational use. |
 | Operations | Local bookmarks, opt-in authenticated server bookmarks, role checks, process quotas, optional PostGIS and Redis, batch release tools, audit and recovery scripts | Configure persistent storage, protected credentials, edge quotas, retention, monitoring and scheduled jobs on the chosen host. |
 | Research | [Methods and results](RESEARCH.md), exportable trials and reproducible scripts | Independent review, external replication and formal publication remain open. |

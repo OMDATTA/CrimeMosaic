@@ -1,5 +1,9 @@
 import { Workspace } from "./Workspace";
-import { Research } from "./Research";
+const Research = lazy(() =>
+  import("./Research").then((m) => ({ default: m.Research })),
+);
+import { lazy, Suspense } from "react";
+import { FineGrid } from "./FineGrid";
 import { Navigator, Journey } from "./Locator";
 import { Communities, History, Quality, Pair } from "./Insights";
 import { Districts, DistrictCity } from "./Districts";
@@ -178,7 +182,8 @@ function App() {
         ":",
       )
     ] || "";
-  const profile = src?.city ? profiles[src.city] : null;
+  const profile =
+    src?.city && !src.origin.startsWith("Fine") ? profiles[src.city] : null;
   const selectedName = selected ? geo.place(selected) : "";
   const selectedArea = geo.ranked.find((a) => a.name === selectedName);
   function applyProfile(id: City | null) {
@@ -232,6 +237,17 @@ function App() {
     setPlay(false);
     setErr("");
     setModal(name);
+  }
+  function periodAge(value: string) {
+    const [year, m] = value.split("-").map(Number);
+    if (!year) return "Period unknown";
+    const now = new Date();
+    const age =
+      (now.getUTCFullYear() - year) * 12 + now.getUTCMonth() + 1 - (m || 12);
+    if (age < 0) return m ? "Future period" : "Current or future year";
+    return age === 0
+      ? "Current period · may be incomplete"
+      : age + " month" + (age === 1 ? "" : "s") + " since period end";
   }
   function install(s: Source) {
     view("atlas");
@@ -694,6 +710,26 @@ function App() {
               {src && (
                 <>
                   <Workspace url={archiveLink} />
+                  {src.city && mode === "Atlas" && (
+                    <FineGrid
+                      key={src.city}
+                      city={src.city}
+                      period={month}
+                      active={src.origin.startsWith("Fine")}
+                      back={() => sample(src.city!)}
+                      installGrid={(data, label, period) => {
+                        install({
+                          data,
+                          name: src.name,
+                          city: src.city,
+                          origin: label,
+                        });
+                        setMonth(period);
+                        setFloor(5);
+                      }}
+                    />
+                  )}
+                  <div id="signals" />
                   <div className="filters">
                     {current}
                     <select
@@ -970,19 +1006,21 @@ function App() {
                   {mode === "Cluster lab" && (
                     <section>
                       <h2>Spatial clustering</h2>
-                      <Research
-                        city={src.city}
-                        now={points}
-                        past={prevPoints}
-                        period={month}
-                        previous={previous}
-                        radius={radius}
-                        minimum={min}
-                        k={k}
-                        floor={floor}
-                        category={cat}
-                        name={src.name}
-                      />
+                      <Suspense fallback={<p>Loading research tools…</p>}>
+                        <Research
+                          city={src.city}
+                          now={points}
+                          past={prevPoints}
+                          period={month}
+                          previous={previous}
+                          radius={radius}
+                          minimum={min}
+                          k={k}
+                          floor={floor}
+                          category={cat}
+                          name={src.name}
+                        />
+                      </Suspense>
                       {profile && (
                         <div className="fit">
                           <small>DBSCAN / {c?.name} · All categories</small>
@@ -1186,6 +1224,10 @@ function App() {
                   )}
                   <section className="source">
                     <small>Source & coverage</small>
+                    <p>
+                      {month} · {periodAge(month)}. Reporting delays and
+                      revisions may apply.
+                    </p>
                     {archiveLink && (
                       <p>
                         <a href={archiveLink} target="_blank" rel="noreferrer">
@@ -1238,6 +1280,10 @@ function App() {
           <article>
             {src && (
               <AtlasMap
+                reveal={() => setCollapsed(false)}
+                period={month}
+                category={cat}
+                fine={src.origin.startsWith("Fine")}
                 archiveLink={archiveLink}
                 {...{
                   city: src.city,
@@ -1499,7 +1545,7 @@ function App() {
                   onChange={(e) => setMetres(+e.target.value)}
                 >
                   <option value={0}>Chicago reference grid</option>
-                  {[250, 500, 1000, 2000, 5000].map((m) => (
+                  {[100, 250, 500, 1000, 2000, 5000].map((m) => (
                     <option value={m} key={m}>
                       ≈ {m} m at first valid latitude
                     </option>

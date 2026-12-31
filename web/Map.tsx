@@ -1,4 +1,5 @@
-import { heatLayer } from "./heat";
+import type { Pair } from "./spatial";
+const Signals = React.lazy(() => import("./Signals"));
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import {
@@ -31,6 +32,10 @@ export const shade = (n: number) =>
   colors[n < 10 ? 0 : n < 25 ? 1 : n < 50 ? 2 : 3];
 import type { useAreas } from "./places";
 type Props = {
+  reveal: () => void;
+  period: string;
+  category: string;
+  fine: boolean;
   archiveLink: string;
   city: City | null;
   mode: string;
@@ -47,6 +52,10 @@ type Props = {
   dy: number;
 };
 export default function AtlasMap({
+  reveal,
+  period,
+  category,
+  fine,
   archiveLink,
   city,
   mode,
@@ -65,6 +74,8 @@ export default function AtlasMap({
   const el = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null);
   const { areas, ranked, place } = geo;
+  const [base, baseLayer] = useState("Street"),
+    [device, locate] = useState<Pair | null>(null);
   const [tiles, setTiles] = useState(true),
     [outline, setOutline] = useState(true),
     [failed, setFailed] = useState(false);
@@ -131,13 +142,40 @@ export default function AtlasMap({
     const m = map.current!;
     setFailed(false);
     if (!tiles) return;
+    if (base === "Vector" || base === "Terrain") {
+      let live = true,
+        remove: (() => void) | undefined;
+      const fallback = () => {
+        if (live) {
+          baseLayer("Street");
+          setNotice("Vector map unavailable. Using street tiles.");
+        }
+      };
+      import("./vector")
+        .then((v) => {
+          if (live) remove = v.vector(m, dark, fallback, base === "Terrain");
+        })
+        .catch(fallback);
+      return () => {
+        live = false;
+        remove?.();
+      };
+    }
+    const satellite = base === "Satellite";
+    const day = period.length === 7 ? period + "-15" : period + "-06-15";
     const layer = L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/" +
-        (dark ? "dark_all" : "light_all") +
-        "/{z}/{x}/{y}.png",
+      satellite
+        ? "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/" +
+            day +
+            "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"
+        : "https://{s}.basemaps.cartocdn.com/" +
+            (dark ? "dark_all" : "light_all") +
+            "/{z}/{x}/{y}.png",
       {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        maxNativeZoom: satellite ? 9 : 18,
+        attribution: satellite
+          ? "NASA GIBS · MODIS Terra · regional imagery"
+          : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
         maxZoom: 18,
         subdomains: "abcd",
       },
@@ -154,7 +192,7 @@ export default function AtlasMap({
     return () => {
       layer.remove();
     };
-  }, [tiles, dark]);
+  }, [tiles, dark, base, period]);
   useEffect(() => {
     const m = map.current!;
     const layer = L.layerGroup().addTo(m);
@@ -248,11 +286,13 @@ export default function AtlasMap({
   useEffect(() => {
     setStyle(
       mode === "Atlas"
-        ? city &&
-          ["India", "United Kingdom"].includes(cities[city].country) &&
-          city !== "lon"
+        ? fine
           ? "heat"
-          : "areas"
+          : city &&
+              ["India", "United Kingdom"].includes(cities[city].country) &&
+              city !== "lon"
+            ? "heat"
+            : "areas"
         : "grid",
     );
   }, [reset, mode]);
@@ -340,14 +380,6 @@ export default function AtlasMap({
       layer = L.layerGroup().addTo(m);
     const old = new Map(previous.map((p) => [key(p), p.count]));
     const items = mode === "Cluster lab" && report ? report.points : points;
-    if (style === "heat")
-      heatLayer(
-        points,
-        dx,
-        dy,
-        layer,
-        !!city && cities[city].country === "India",
-      );
     if (!areas.length && city && style === "heat") {
       const labels: L.Point[] = [];
       const names = new Set<string>();
@@ -541,6 +573,7 @@ export default function AtlasMap({
         const p: L.LatLngTuple = [coords.latitude, coords.longitude];
         layer.clearLayers();
         setAccuracy(Math.round(coords.accuracy));
+        locate([coords.longitude, coords.latitude]);
         L.circle(p, {
           radius: coords.accuracy,
           weight: 1,
@@ -573,6 +606,7 @@ export default function AtlasMap({
       navigator.geolocation.clearWatch(watch);
       layer.remove();
       setAccuracy(0);
+      locate(null);
     };
   }, [gps, reset, points]);
   const usedGPS = useRef(false);
@@ -638,6 +672,34 @@ export default function AtlasMap({
         ref={el}
         aria-label="Map of aggregated reports"
       />
+      {heatOK && (
+        <React.Suspense
+          fallback={
+            <div role="status" className="mapnote">
+              Loading hotspot analysis…
+            </div>
+          }
+        >
+          <Signals
+            key={reset}
+            reveal={reveal}
+            map={map}
+            points={points}
+            city={city}
+            period={period}
+            category={category}
+            dx={dx}
+            dy={dy}
+            gps={gps ? device : null}
+            accuracy={accuracy}
+            heat={style === "heat"}
+            activate={() => setStyle("heat")}
+            stop={() => setGps(false)}
+            place={place}
+            tiles={tiles}
+          />
+        </React.Suspense>
+      )}
       <div className="mapbar">
         <div className="seg">
           {(["areas", "grid", "heat", "circles"] as const)
@@ -699,6 +761,29 @@ export default function AtlasMap({
         )}
         {layers && (
           <div className="pop">
+            <label>
+              Base map
+              <select
+                aria-label="Base map"
+                value={base}
+                onChange={(e) => {
+                  baseLayer(e.target.value);
+                  setTiles(true);
+                }}
+              >
+                <option>Street</option>
+                <option value="Vector">OpenFreeMap vector</option>
+                <option value="Terrain">Terrain · hillshade</option>
+                <option value="Satellite">Satellite · NASA</option>
+              </select>
+            </label>
+            {base === "Satellite" && (
+              <small>
+                Regional MODIS imagery · 15th of selected month or June for
+                annual data. Cloud cover and gaps possible. Zoom out for
+                context.
+              </small>
+            )}
             {archiveLink && (
               <button onClick={copyView}>Copy link with map centre</button>
             )}
@@ -721,8 +806,7 @@ export default function AtlasMap({
               </label>
             )}
             <small>
-              Street tiles from CARTO reveal the viewed area to the tile
-              provider.
+              Map requests reveal the viewed area to the selected tile provider.
             </small>
           </div>
         )}
@@ -800,6 +884,7 @@ export default function AtlasMap({
             <div>
               Low <span className="ramp" /> Peak
             </div>
+            <small>Orange · local maximum &nbsp; Purple · Gi* q ≤ .05</small>
           </>
         ) : (
           <>

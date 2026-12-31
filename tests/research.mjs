@@ -38,6 +38,8 @@ try {
   await lab.getByText(/smallest mean absolute error/).waitFor();
   await click("Monthly change");
   await lab.getByText(/Largest increases/).waitFor();
+  await lab.getByText(/Spatial validation/).click();
+  await lab.getByText("Spatial transformer", { exact: true }).waitFor();
   await lab.getByText(/Rolling DBSCAN check/).waitFor();
   await lab.getByLabel("History archive").selectOption("sf");
   await lab.locator('a[href*="data.sfgov.org"]').waitFor();

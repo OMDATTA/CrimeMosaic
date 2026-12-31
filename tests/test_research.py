@@ -97,3 +97,47 @@ class Research(unittest.TestCase):
             self.assertAlmostEqual(
                 sum(r["shap"].values()), r["rows"][-1]["predictions"][3], delta=0.65
             )
+
+    def test_detail(self):
+        grids = packed("fine")
+        self.assertEqual(len(grids), 30)
+        for k, d in grids.items():
+            self.assertAlmostEqual(d["dy"] * 111195, int(k.split("/")[-1]))
+            self.assertTrue(d["cells"])
+            self.assertTrue(all(n >= 5 for i, j, n in d["cells"]))
+            self.assertLessEqual(sum(n for i, j, n in d["cells"]), d["valid"])
+            if k.startswith("chi/"):
+                self.assertEqual(sum(d["hours"]), d["valid"])
+        context = packed("context-chi")
+        self.assertGreater(len(context["stops"]), 100)
+        self.assertGreater(len(context["parks"]), 500)
+        self.assertGreaterEqual(len(context["routes"]), 2)
+        regional = read("public/regions-extra.json")
+        self.assertEqual(
+            {k: len(v) for k, v in regional.items()}, dict(IN=19, JP=47, FR=20, KR=25)
+        )
+        self.assertEqual(sum(a[0] for a in regional["JP"].values()), 737679)
+
+    def test_spatial_scores(self):
+        from scripts.release import drift
+
+        models = read("public/spatial-models.json")
+        for city in ["chi", "sf"]:
+            v = models[city]
+            self.assertEqual(v["version"], packed(city + "-history")["version"])
+            self.assertTrue(0 < v["held"] < v["cells"])
+            self.assertEqual(len(v["results"]), 6)
+            for split in ["time", "block"]:
+                counts = set()
+                for metric in v["results"].values():
+                    a = metric[split]
+                    self.assertTrue(0 <= a["mae"] <= a["rmse"] < math.inf)
+                    counts.add(a["n"])
+                self.assertEqual(len(counts), 1)
+                self.assertGreater(counts.pop(), 0)
+        self.assertFalse(drift(models, models)["alerts"])
+        other = read("public/spatial-models.json")
+        other["chi"]["results"]["Graph network"]["block"]["mae"] *= 2
+        self.assertEqual(
+            drift(models, other)["alerts"], [["chi", "Graph network", "block"]]
+        )
