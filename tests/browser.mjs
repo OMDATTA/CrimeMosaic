@@ -189,7 +189,9 @@ try {
   await p.getByText("23,119", { exact: true }).waitFor();
   await p.waitForTimeout(1900);
   console.log((await body()).slice(0, 330));
+  await p.locator("img.leaflet-image-layer").waitFor();
   await shot("atlas");
+  await click("Areas");
   await p.locator(".areaRanks button").first().click();
   await p
     .locator(".popup")

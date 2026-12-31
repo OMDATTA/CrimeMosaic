@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { HotCard, hotspotPin, framePeak } from "./Hotspots";
 import { packed } from "./packed";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -331,7 +332,10 @@ function RoutePanel({
   );
 }
 type Props = {
-  reveal: () => void;
+  typesFor: (p: Cell) => [string, number][];
+  combined: boolean;
+  selected: boolean;
+  clearSelection: () => void;
   map: React.RefObject<L.Map | null>;
   points: Cell[];
   city: City | null;
@@ -348,7 +352,10 @@ type Props = {
   tiles: boolean;
 };
 export default function Signals({
-  reveal,
+  typesFor,
+  combined,
+  selected,
+  clearSelection,
   map,
   points,
   city,
@@ -434,15 +441,16 @@ export default function Signals({
     }
     seen.current = true;
   }, [close, notify, heat]);
+  useEffect(() => {
+    if (selected || !heat) choose(undefined);
+  }, [selected, heat]);
   function focus(p: Peak) {
+    clearSelection();
     stop();
     activate();
     choose(p);
     if (panel.current) panel.current.open = true;
-    map.current?.flyTo(p, Math.max(map.current.getZoom(), 14), {
-      duration: 0.55,
-      animate: !matchMedia("(prefers-reduced-motion:reduce)").matches,
-    });
+    if (map.current) framePeak(map.current, p, 14);
   }
   useEffect(() => {
     if (!heat || !map.current) return;
@@ -478,33 +486,9 @@ export default function Signals({
         fillOpacity: 0.04,
       }).addTo(layer);
     for (const p of peaks) {
-      const title =
-        "Peak " +
-        p.rank +
-        " · " +
-        fmt(p.count) +
-        " reports in this cell · " +
-        (p.q <= 0.05 ? "Gi* q ≤ 0.05" : "descriptive");
-      const marker = L.marker(p, {
-        title,
-        alt: title,
-        icon: L.divIcon({
-          className:
-            "signalDot" +
-            (p.q <= 0.05 ? " confirmed" : "") +
-            (p === peak ? " picked" : ""),
-          html: String(p.rank),
-          iconSize: [24, 24],
-        }),
-        zIndexOffset: 600 - p.rank,
-      }).addTo(layer);
-      marker.bindTooltip(title, { direction: "top" }).on("click", () => {
-        focus(p);
-        reveal();
-        requestAnimationFrame(() =>
-          panel.current?.scrollIntoView({ block: "nearest" }),
-        );
-      });
+      hotspotPin(p, typesFor(p), p === peak)
+        .on("click", () => focus(p))
+        .addTo(layer);
     }
     if (peak) {
       L.rectangle(
@@ -519,7 +503,7 @@ export default function Signals({
       layer.remove();
       radiusRenderer?.remove();
     };
-  }, [peaks, peak, heat, gps, radius, dx, dy]);
+  }, [peaks, peak, heat, gps, radius, dx, dy, typesFor]);
   useEffect(() => {
     describe("");
     if (!peak || !tiles || !heat) return;
@@ -584,6 +568,18 @@ export default function Signals({
     : "No matching peaks";
   return (
     <>
+      {heat && peak && !selected && (
+        <HotCard
+          peak={peak}
+          peaks={peaks}
+          time={period}
+          location={place(peak) || (city ? cities[city].name : "Grid centre")}
+          combined={combined}
+          types={typesFor(peak)}
+          select={focus}
+          close={() => choose(undefined)}
+        />
+      )}
       {heat && gps && (
         <div className={"nearAlert" + (close ? " inside" : "")} role="status">
           {text}

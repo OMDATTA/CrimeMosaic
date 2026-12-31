@@ -33,7 +33,7 @@ export const shade = (n: number) =>
   colors[n < 10 ? 0 : n < 25 ? 1 : n < 50 ? 2 : 3];
 import type { useAreas } from "./places";
 type Props = {
-  reveal: () => void;
+  typesFor: (p: Cell) => [string, number][];
   period: string;
   category: string;
   fine: boolean;
@@ -53,7 +53,7 @@ type Props = {
   dy: number;
 };
 export default function AtlasMap({
-  reveal,
+  typesFor,
   period,
   category,
   fine,
@@ -299,17 +299,7 @@ export default function AtlasMap({
     };
   }, [geo, area, selected, style, outline, dark, zoom, failed, tiles, city]);
   useEffect(() => {
-    setStyle(
-      mode === "Atlas"
-        ? fine
-          ? "heat"
-          : city &&
-              ["India", "United Kingdom"].includes(cities[city].country) &&
-              city !== "lon"
-            ? "heat"
-            : "areas"
-        : "grid",
-    );
+    setStyle(mode === "Atlas" && city ? "heat" : "grid");
   }, [reset, mode]);
   useEffect(() => {
     const m = map.current!;
@@ -714,7 +704,10 @@ export default function AtlasMap({
         >
           <Signals
             key={reset}
-            reveal={reveal}
+            typesFor={typesFor}
+            combined={fine}
+            selected={!!selected}
+            clearSelection={() => select(null)}
             map={map}
             points={points}
             city={city}
@@ -925,7 +918,7 @@ export default function AtlasMap({
             <div>
               Low <span className="ramp" /> Peak
             </div>
-            <small>Orange · local maximum &nbsp; Purple · Gi* q ≤ .05</small>
+            <small>Yellow · local maximum &nbsp; Purple · Gi* q ≤ .05</small>
           </>
         ) : (
           <>

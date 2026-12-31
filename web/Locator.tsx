@@ -1,3 +1,4 @@
+import { CityHeat } from "./Hotspots";
 import { overlayRenderer, openMap } from "./basemap";
 import { cityReports } from "./cityReports";
 import L from "leaflet";
@@ -868,6 +869,9 @@ export function Navigator({
       </aside>
       <article>
         <div ref={box} className="routeMap" />
+        {city && Object.hasOwn(cities, id) && (
+          <CityHeat key={id} city={id as City} map={map} dark={dark} />
+        )}
         {(city || rows?.length === 0) && (
           <button className="here" onClick={here}>
             <MapPin size={16} />

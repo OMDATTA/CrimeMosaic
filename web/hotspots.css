@@ -1,0 +1,308 @@
+article .ramp {
+  background: linear-gradient(
+    90deg,
+    #1e58ff,
+    #00d8ff,
+    #ffec36,
+    #ff7811,
+    #f81242
+  );
+}
+article .signalDot {
+  display: grid;
+  place-items: center;
+  font: 800 13px system-ui;
+  background: #ffeb39;
+  color: #1a1b20;
+  border: 3px solid white;
+  box-shadow:
+    0 3px 8px #1a233864,
+    0 0 0 4px #ff783233;
+}
+article .signalDot.confirmed {
+  background: #982292;
+  color: white;
+}
+article .signalDot.picked {
+  outline: 4px solid #ffeb39;
+}
+.heatDock,
+.heatSheet {
+  position: absolute;
+  z-index: 751;
+  box-shadow:
+    0 8px 30px #0d203738,
+    0 1px 5px #0d203726;
+  background: var(--paper);
+  color: var(--ink);
+}
+.heatDock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px;
+  border-radius: 32px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+}
+.heatDock button,
+.heatSheet button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24px;
+  padding: 0 12px;
+  gap: 4px;
+  background: var(--wash);
+  min-height: 36px;
+  font-weight: 700;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.heatDock button[aria-pressed="true"],
+.heatDock .topPeak {
+  background: #ffeb39;
+  color: #191c22;
+}
+.heatDock select {
+  border: 0;
+  font-weight: 600;
+  font-size: 13px;
+  max-width: 170px;
+  padding: 7px 3px;
+  color: inherit;
+  background: var(--paper);
+  min-width: 0;
+  width: auto;
+}
+.heatDock select:first-of-type {
+  flex-shrink: 0;
+}
+.heatSheet {
+  right: 18px;
+  bottom: 102px;
+  width: min(325px, calc(100% - 28px));
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 165px);
+  text-align: left;
+}
+.heatSheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #ffeb39;
+  color: #1a1b20;
+  padding: 12px 16px;
+  height: auto;
+  border: 0;
+  flex-shrink: 0;
+}
+.heatSheet header div {
+  min-width: 0;
+}
+.heatSheet header small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.heatSheet h3 {
+  margin: 3px 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 19px;
+}
+.heatSheet header button {
+  background: #fff9;
+  color: #171923;
+  width: 34px;
+  padding: 0;
+}
+.mixBody {
+  padding: 12px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  touch-action: pan-y;
+}
+.mixFooter {
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.mixFooter span {
+  margin-right: auto;
+  color: var(--muted);
+}
+.mixFooter button {
+  width: 36px;
+  padding: 0;
+}
+.typeBars {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.typeBars > div > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 13px;
+}
+.typeBars span {
+  overflow-wrap: anywhere;
+}
+.typeBars .mixTrack {
+  height: 6px;
+  background: var(--wash);
+  border-radius: 10px;
+  margin-top: 4px;
+}
+.typeBars .mixTrack i {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: #ff532f;
+}
+.typeBars > div:nth-child(2) i {
+  background: #fb9125;
+}
+.typeBars > div:nth-child(3) i {
+  background: #05b5ca;
+}
+.typeBars > div:nth-child(n + 4) i {
+  background: #4187ef;
+}
+.mixNote {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+article .popup .typeBars {
+  overflow: auto;
+  max-height: 105px;
+  pointer-events: auto;
+}
+article .popup .typeBars strong {
+  font-size: 13px;
+  padding: 0;
+}
+article .popup {
+  max-height: 42%;
+  overflow: auto;
+  pointer-events: auto;
+}
+article:has(.heatSheet) .legend,
+article:has(.heatDock) .offlineTiles {
+  display: none;
+}
+@media (max-width: 759px), (max-height: 610px) {
+  .heatDock {
+    bottom: 21px;
+    gap: 0;
+    padding: 3px;
+  }
+  .heatDock button {
+    font-size: 12px;
+    padding: 0 8px;
+    min-height: 32px;
+  }
+  .heatDock select {
+    font-size: 12px;
+    max-width: 120px;
+  }
+  .heatSheet {
+    bottom: 68px;
+    max-height: calc(100% - 73px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 16px);
+    border-radius: 17px;
+  }
+  .heatSheet header {
+    padding: 5px 12px;
+  }
+  .heatSheet h3 {
+    font-size: 15px;
+    margin: 0;
+  }
+  .mixBody {
+    padding: 8px 12px;
+  }
+  .mixFooter {
+    padding: 5px 12px;
+  }
+  article .popup {
+    max-height: calc(100% - 88px);
+  }
+}
+@media print {
+  .heatSheet,
+  .heatDock {
+    display: none;
+  }
+}
+
+section.heatSheet {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.peakType {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #141c2a;
+  color: white;
+  font:
+    600 12px/1.4 "IBM Plex Sans",
+    sans-serif;
+  max-width: 164px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 16px;
+  box-shadow: 0 3px 12px #14223140;
+  pointer-events: none;
+}
+@media (max-width: 759px), (max-height: 610px) {
+  article .heatSheet {
+    max-height: calc(100% - 178px);
+    min-height: min(156px, 72%);
+    bottom: 62px;
+  }
+  article .mixFooter {
+    padding: 3px 10px;
+  }
+  article .heatSheet h3 {
+    font-size: 14px;
+  }
+  article .heatSheet .mixBody {
+    padding: 6px 10px;
+  }
+  article .heatSheet .typeBars {
+    gap: 7px;
+    margin-top: 5px;
+  }
+  article .heatSheet .mixBody b {
+    font-size: 12px;
+  }
+}

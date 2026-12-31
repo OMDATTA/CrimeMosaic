@@ -60,11 +60,11 @@ export function heatLayer(
   const ctx = canvas.getContext("2d")!,
     image = ctx.createImageData(w, h);
   const ramp = [
-    [19, 130, 148],
-    [58, 181, 152],
-    [246, 201, 75],
-    [245, 98, 50],
-    [172, 24, 75],
+    [30, 88, 255],
+    [0, 216, 255],
+    [255, 236, 54],
+    [255, 120, 17],
+    [248, 18, 66],
   ];
   for (let i = 0; i < pixels.length; i++) {
     const u =

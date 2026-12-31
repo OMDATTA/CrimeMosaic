@@ -1,3 +1,4 @@
+import { TypeBars, useTypes } from "./Hotspots";
 import { Workspace } from "./Workspace";
 const Research = lazy(() =>
   import("./Research").then((m) => ({ default: m.Research })),
@@ -192,22 +193,7 @@ function App() {
     setRadius(params.radius);
     setFloor(params.floor);
   }
-  const localBreakdown = useMemo(() => {
-    if (!selected || !data || "cells" in selected || cat) return [];
-    const hits = new Map<string, number>();
-    for (const [time, i, j, name, n] of data.rows) {
-      if (
-        time === month &&
-        Math.abs((i + 0.5) * data.dy - selected.lat) < 0.000001 &&
-        Math.abs((j + 0.5) * data.dx - selected.lng) < 0.000001
-      )
-        hits.set(name, (hits.get(name) || 0) + n);
-    }
-    return [...hits]
-      .filter(([, n]) => n >= 5)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 2);
-  }, [selected, month, cat, data]);
+  const typesFor = useTypes(data ?? undefined, month, cat);
   const paired =
     selected &&
     !("cells" in selected) &&
@@ -1280,7 +1266,7 @@ function App() {
           <article>
             {src && (
               <AtlasMap
-                reveal={() => setCollapsed(false)}
+                typesFor={typesFor}
                 period={month}
                 category={cat}
                 fine={src.origin.startsWith("Fine")}
@@ -1350,12 +1336,12 @@ function App() {
                     {selectedArea.cells.length} cells
                   </span>
                 )}
-                {localBreakdown.length > 0 && (
-                  <span className="localTypes">
-                    {localBreakdown
-                      .map(([name, n]) => name + " " + fmt(n))
-                      .join(" · ")}
-                  </span>
+                {!("cells" in selected) && (
+                  <TypeBars
+                    types={typesFor(selected)}
+                    total={selected.count}
+                    combined={!!src?.origin.startsWith("Fine")}
+                  />
                 )}
                 <span>
                   {fmtPos(selected)}{" "}
