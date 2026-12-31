@@ -1,8 +1,21 @@
 <img src="docs/atlas.svg" width="100%" alt="CrimeMosaic — A geographic atlas by KASKr" />
 
-<p align="center"><a href="#meet-kaskr">Meet KASKr</a> · <a href="#field-guide">Field guide</a> · <a href="#large-files">Bring your own data</a> · <a href="#run-locally">Run locally</a> · <a href="METHODS.md">Methods</a></p>
+<p align="center"><a href="#about-crimemosaic">About</a> · <a href="#meet-kaskr">Meet KASKr</a> · <a href="#field-guide">Field guide</a> · <a href="#how-the-analysis-works">Analysis</a> · <a href="#large-files">Bring your own data</a> · <a href="#run-locally">Run locally</a> · <a href="METHODS.md">Methods</a></p>
 
-**Where do reports concentrate, and how much of that pattern comes from the way we draw the map?** Open United States → Illinois → Chicago → View incident map, change the month and compare two ways of grouping the same records. In India, follow a category from a state total down to a registration circle.
+## About CrimeMosaic
+
+CrimeMosaic is an interactive atlas for exploring historical crime reports. It brings together public records, local geography and spatial clustering so you can investigate **where reports concentrate, how those patterns change over time and how much the result depends on the way you draw the map**.
+
+For example, a Chicago neighbourhood can record more reports in June even as its busiest grid cell records fewer reports. CrimeMosaic lets you check both scales, compare the same offence category across months and export the cells behind the map. In India, you can follow annual counts from a state through a district to a registration circle.
+
+| Coverage | What you can explore |
+| --- | --- |
+| **245 country and territory codes** | Browse 1,989 regions and 40,298 city and town entries. Places missing from the globe outlines are still searchable in the world index. |
+| **30 featured cities** | Explore 7,276 local place entries and 3,643 saved street segments. Live map tiles add nearby roads where available. |
+| **17 incident archives** | Filter 373,986 geolocated records by period and category, inspect grid cells and compare clusters. |
+| **8 district maps** | Explore published counts across 198 areas. Five additional cities have source-linked totals for 2023 and 2024. |
+
+**Orange pins mark places.** Select a city labelled **Reports** to see which figures are available. Geographic coverage is wider than the crime datasets. A location without a report layer has no published count in this atlas.
 
 ## Explore the atlas
 
@@ -19,12 +32,31 @@
 
 Four teammates built the original CrimeMosaic. Each took responsibility for a different part of the path from source file to map.
 
-| Contributor | Original contribution |
-| --- | --- |
-| 🐂 **Ankita** · Machine learning | Designed the model architecture, trained and exported DBSCAN and K-Means models, and integrated inference with FastAPI. |
-| 🦂 **Kunal** · Backend & data | Built API routes, prepared and validated incoming records, and integrated error logging and utility data. |
-| 📖 **Sreemoyee** · Interface & cartography | Designed the landing page and workspace, including how readers see clusters, shifts and trends on the map. |
-| 🖊️ **Krishnendu** · Security & delivery | Worked on request checks, rate limiting and anti-spoofing middleware, tested the application and configured Vercel deployments. |
+<table>
+  <thead><tr><th>Symbol</th><th>Contributor</th><th align="left">Original contribution</th></tr></thead>
+  <tbody>
+    <tr>
+      <td align="center"><h3>🐂</h3></td>
+      <td><strong>Ankita</strong><br>Machine learning</td>
+      <td>Designed the model architecture, trained and exported DBSCAN and K-Means models, and integrated inference with FastAPI.</td>
+    </tr>
+    <tr>
+      <td align="center"><h3>🦂</h3></td>
+      <td><strong>Kunal</strong><br>Backend &amp; data</td>
+      <td>Built API routes, prepared and validated incoming records, and integrated error logging and utility data.</td>
+    </tr>
+    <tr>
+      <td align="center"><h3>📖</h3></td>
+      <td><strong>Sreemoyee</strong><br>Interface &amp; cartography</td>
+      <td>Designed the landing page and workspace, including how readers see clusters, shifts and trends on the map.</td>
+    </tr>
+    <tr>
+      <td align="center"><h3>🖊️</h3></td>
+      <td><strong>Krishnendu</strong><br>Security &amp; delivery</td>
+      <td>Worked on request checks, rate limiting and anti-spoofing middleware, tested the application and configured Vercel deployments.</td>
+    </tr>
+  </tbody>
+</table>
 
 The current edition runs clustering directly in Python. See [how the algorithms work](METHODS.md#cluster-lab).
 
@@ -49,11 +81,36 @@ The [district guide](METHODS.md#district-maps) lists coverage and sources. Madri
 | New York City and Los Angeles | May–Jun 2024 | Compare neighbourhood totals and inspect grid cells. |
 | Birmingham, Cardiff, Leeds and Bristol | May–Jun 2024 | Explore approximate locations within one mile of each search centre. |
 
-The 17 city archives cover **373,986 geolocated rows**. India’s **5,920 rows** contain annual counts across 25 categories and 36 states and union territories. The globe supports worldwide navigation. The directory includes 40,298 city and town entries. Report controls appear where a dataset is available.
+India’s **5,920 rows** contain annual counts across 25 categories and 36 states and union territories.
 
 Choose a country to explore its national homicide rate over time. Japan, South Korea, Germany, Spain and France include linked local reporting. Canada and Argentina also have provincial maps and regional time series. National and regional totals never generate point locations.
 
 **Only your GPS position updates live**, with permission. Published records are historical. Differences in reporting, geographic coverage and definitions make comparisons of personal safety unreliable.
+
+## How the analysis works
+
+1. **Choose comparable records.** Pick one city, one offence category and two periods. Keep the filters and map scale consistent so you can distinguish a change in counts from a change in the display.
+2. **Check the grid.** CrimeMosaic groups coordinates into cells. The map hides cells with fewer than five matching records by default, while dataset totals still include them. This explains why adding visible counts can give a smaller number than the headline total.
+3. **Compare two clustering methods.** Both use cell centres projected into metres. Try changing one setting at a time and watch which cells move between groups.
+4. **Inspect the result.** Check the share of reports covered, the ungrouped cells and the separation between clusters. Export the grid as GeoJSON to examine it in another mapping tool.
+
+| Method | Question it answers | What to watch |
+| --- | --- | --- |
+| **DBSCAN** | Where do nearby cells form dense groups? | Increasing the radius can join separate groups. Sparse cells may remain unassigned. |
+| **K-Means** | How do the cells divide into a chosen number of groups? | Every cell gets a group. Cells with more reports pull the centre closer. |
+
+A shift in a cluster centre can result from a change in reporting volume or coverage. It does not establish that people moved or predict where an incident will occur. [Read the evaluation methods and limitations](METHODS.md#cluster-lab).
+
+## Inside the project
+
+| Component | Implementation |
+| --- | --- |
+| [Globe](web/Globe.tsx) and [place navigator](web/Locator.tsx) | React and TypeScript coordinate the interactive D3 globe, Leaflet maps, place search and breadcrumbs. |
+| [Data preparation](scripts/prepare.py) and [browser import](web/import.ts) | DuckDB prepares large extracts locally. The browser processes smaller imports and groups records for display. |
+| [Analysis service](mosaic/analysis.py) | The FastAPI backend runs the clustering algorithms in Python and compares results across periods. |
+| [Automated checks](.github/workflows/verify.yml) | GitHub Actions builds the Vite frontend, runs Python tests and exercises the atlas in Chrome with Playwright. |
+
+**What leaves your device?** The browser processes imported CSV and JSON files locally. Running Cluster lab sends aggregate cell centres and counts for both selections to the API. External map services receive requests for the area you view. Small counts can still be sensitive, so use only records you have permission to analyse. [Data handling and deployment](OPERATIONS.md#data-handling)
 
 ## Large files
 
