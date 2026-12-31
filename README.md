@@ -17,6 +17,20 @@ For example, a Chicago neighbourhood can record more reports in June even as its
 
 **Orange pins mark places.** Select a city labelled **Reports** to see which figures are available. Geographic coverage is wider than the crime datasets. A location without a report layer has no published count in this atlas.
 
+## Search a country by crime type
+
+Choose a country on the globe and use **Search by crime type**. **Browse recorded types** lists the source labels. Expand a region and select a city series, or select a nationwide series where available. Check the date beside each result. The map opens the latest matching period and keeps the source's own category.
+
+| Try this search | Follow the results |
+| --- | --- |
+| India · theft | Choose **Theft Property Crimes → West Bengal**. Select a district to see its crime breakdown and ranked registration circles. |
+| United States · theft | Expand **Illinois → Theft · Chicago**. Switch between **Heat** and **Districts**. Select a neighbourhood in the ranked list to zoom in and compare recorded types. |
+| France · burglary | Expand **Île-de-France** and choose the Paris series. Select a shaded district or a ranked row to see the other categories recorded there. |
+
+Blue indicates fewer reports and red indicates more within the selected map. The eight district archives and India's annual data colour reporting areas. Only geocoded archives support cell heatmaps. In the nine grid cities with boundaries, the atlas assigns each grid cell to an area by its centre before hiding small cells. Area totals can therefore exceed the sum of visible cells. The grid view hides cells below five reports, and its area rankings and profiles hide counts below five. When cells are sparse, the atlas can still show qualifying area totals.
+
+Rankings describe historical report volume. Population, reporting practices, incomplete boundaries and differing dates affect the order. A shaded district cannot establish individual risk or an exact incident address. Places without classified data remain available for geographic browsing.
+
 ## Find and compare hotspots
 
 Open the [Chicago heatmap locally](http://127.0.0.1:8000/workspace?city=chi&month=2024-06&layer=heat) after following [Run locally](#run-locally). MapLibre GL JS renders OpenFreeMap vector tiles through the existing Leaflet bridge. No API key is required. Heat and numbered peaks use the filtered archive cells. Street tiles are the fallback when WebGL or the vector style is unavailable. Location access requires localhost or HTTPS and browser permission.

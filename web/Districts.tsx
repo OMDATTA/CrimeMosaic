@@ -1,3 +1,4 @@
+import { Profile } from "./CrimeFinder";
 import { openMap } from "./basemap";
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
@@ -77,7 +78,7 @@ type Layer = {
   cats: string[];
   detail: Record<string, Record<string, Rows>>;
 };
-const colors = ["#b5dfd7", "#5fbfae", "#25878c", "#205b77", "#1e3453"];
+const colors = ["#94d9ff", "#35bdca", "#ffdc66", "#fc873e", "#d72543"];
 const norm = (n: string) =>
   n
     .toLowerCase()
@@ -85,11 +86,15 @@ const norm = (n: string) =>
     .replace(/[\u0300-\u036f]/g, "");
 const display = (v: number | null) => (v == null ? "No data" : fmt(v));
 export function Districts({
+  initialDistrict,
+  initialMeasure,
   city,
   go,
   back,
   dark,
 }: {
+  initialDistrict?: string;
+  initialMeasure?: string;
   city: DistrictCity;
   go: (v: DistrictCity) => void;
   back: () => void;
@@ -124,15 +129,23 @@ export function Districts({
         <button onClick={back}>Globe</button>
       </div>
     );
-  return <Explorer {...{ city, go, back, dark, data }} />;
+  return (
+    <Explorer
+      {...{ city, go, back, dark, data, initialDistrict, initialMeasure }}
+    />
+  );
 }
 function Explorer({
+  initialDistrict,
+  initialMeasure,
   city,
   go,
   back,
   data,
   dark,
 }: {
+  initialDistrict?: string;
+  initialMeasure?: string;
   city: DistrictCity;
   go: (v: DistrictCity) => void;
   back: () => void;
@@ -142,9 +155,11 @@ function Explorer({
   const c = districtCities[city],
     times = Object.keys(data.records).sort();
   const [time, setTime] = useState(times.at(-1)!),
-    [cat, choose] = useState(0),
+    [cat, choose] = useState(
+      Math.max(0, data.cats.indexOf(initialMeasure || "")),
+    ),
     [q, search] = useState(""),
-    [selected, pick] = useState(""),
+    [selected, pick] = useState(initialDistrict || ""),
     [tiles, show] = useState(true);
   const root = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
@@ -378,6 +393,9 @@ function Explorer({
                   </button>
                 ))}
               </div>
+              <Profile
+                items={data.cats.map((label, i) => [label, rows[selected][i]])}
+              />
               {detail && (
                 <details open>
                   <summary>
@@ -400,7 +418,7 @@ function Explorer({
             <p>{c.scope}</p>
           )}
           <div className="line">
-            <small>Mapped areas · {filtered.length}</small>
+            <small>Highest counts first · {filtered.length} areas</small>
             <button className="text" onClick={download}>
               <Download /> GeoJSON
             </button>

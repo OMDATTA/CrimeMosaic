@@ -1,3 +1,4 @@
+import { Profile, indiaState } from "./CrimeFinder";
 import Regions from "./Regions";
 import { useEffect, useState, useMemo } from "react";
 import { Download, ChevronRight } from "lucide-react";
@@ -43,7 +44,7 @@ const tile: Record<string, string> = {
   Uttarakhand: "UK 5 3",
   "West Bengal": "WB 8 5",
 };
-const colors = ["#daebe6", "#9ad3c3", "#47ad9e", "#187a78", "#104454"];
+const colors = ["#94d9ff", "#35bdca", "#ffdc66", "#fc873e", "#d72543"];
 const readable = (s: string) =>
   s
     .replaceAll("_", " ")
@@ -51,11 +52,13 @@ const readable = (s: string) =>
     .replace("Pocso", "POCSO")
     .replace("Ipc", "IPC");
 export default function India({
+  initialField = 0,
   initial,
   sample,
   busy,
   error,
 }: {
+  initialField?: number;
   initial?: { state: string; district: string };
   sample: (id: City) => void;
   busy: string;
@@ -65,8 +68,8 @@ export default function India({
   const [d, set] = useState<IndiaData | null>(null),
     [failed, fail] = useState(false),
     [y, year] = useState("2022"),
-    [field, choose] = useState(0),
-    [s, state] = useState(initial?.state || ""),
+    [field, choose] = useState(initialField),
+    [s, state] = useState(indiaState(initial?.state || "")),
     [district, pick] = useState(initial?.district || ""),
     [filter, search] = useState("");
   useEffect(() => {
@@ -281,19 +284,28 @@ export default function India({
             {district ? (
               <>
                 <button onClick={() => pick("")}>← {s} districts</button>
+                <Profile
+                  items={d.fields.map((name, i) => [
+                    readable(name),
+                    detail.reduce((sum, r) => sum + Number(r[i + 4]), 0),
+                  ])}
+                />
                 <h3>Registration circles</h3>
-                {detail.map((r, i) => (
-                  <div className="cell" key={i}>
-                    {r[3]}
-                    <b>{fmt(Number(r[field + 4]))}</b>
-                  </div>
-                ))}
+                {[...detail]
+                  .sort((a, b) => Number(b[field + 4]) - Number(a[field + 4]))
+                  .map((r, i) => (
+                    <div className="cell" key={i}>
+                      {r[3]}
+                      <b>{fmt(Number(r[field + 4]))}</b>
+                    </div>
+                  ))}
               </>
             ) : (
               <>
                 <div className="line">
                   <h3>
-                    {s ? "Districts" : "Regions"} · {visible.length}
+                    {s ? "Districts" : "Regions"} · {visible.length} · highest
+                    counts first
                   </h3>
                   {s && <button onClick={() => select("")}>All India</button>}
                 </div>

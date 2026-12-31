@@ -1,3 +1,4 @@
+import { matchLabel } from "./CrimeFinder";
 import { useAreas } from "./places";
 import { useMemo, useState, useEffect, useRef, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, X, Flame } from "lucide-react";
@@ -202,10 +203,14 @@ export function HotCard({
 }
 
 export function CityHeat({
+  query,
+  preview,
   city,
   map,
   dark,
 }: {
+  query: string;
+  preview: (v: { label: string; time: string }) => void;
   city: City;
   map: RefObject<L.Map | null>;
   dark: boolean;
@@ -233,16 +238,31 @@ export function CityHeat({
     () => [...new Set(data?.rows.map((r) => r[0]))].sort().reverse(),
     [data],
   );
+  useEffect(() => {
+    if (!data) return;
+    const label = matchLabel([...new Set(data.rows.map((r) => r[3]))], query);
+    const last =
+      label &&
+      times.find((t) => data.rows.some((r) => r[0] === t && r[3] === label));
+    change(last || "");
+    filter(label);
+    pick(undefined);
+  }, [query, data, times]);
   const time = month || times[0] || "";
+  useEffect(() => {
+    if (data) preview({ label: category, time });
+  }, [category, time, data, preview]);
   const types = useTypes(data, time, category);
   const categories = useMemo(
     () =>
       [
         ...new Set(
-          data?.rows.filter((r) => r[0] === time && r[4] >= 5).map((r) => r[3]),
+          data?.rows
+            .filter((r) => r[0] === time && (r[4] >= 5 || r[3] === category))
+            .map((r) => r[3]),
         ),
       ].sort(),
-    [data, time],
+    [data, time, category],
   );
   const points = useMemo(
     () => (data && enabled ? grid(data, time, category) : []),

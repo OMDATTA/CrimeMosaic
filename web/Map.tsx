@@ -1,3 +1,4 @@
+import { RankedLayer, type AreaSummary } from "./AreaHeat";
 import { overlayRenderer, streets } from "./basemap";
 import type { Pair } from "./spatial";
 const Signals = React.lazy(() => import("./Signals"));
@@ -33,6 +34,9 @@ export const shade = (n: number) =>
   colors[n < 10 ? 0 : n < 25 ? 1 : n < 50 ? 2 : 3];
 import type { useAreas } from "./places";
 type Props = {
+  rankArea: string;
+  focusRank: (s: string) => void;
+  summary: AreaSummary[];
   typesFor: (p: Cell) => [string, number][];
   period: string;
   category: string;
@@ -53,6 +57,9 @@ type Props = {
   dy: number;
 };
 export default function AtlasMap({
+  rankArea,
+  focusRank,
+  summary,
   typesFor,
   period,
   category,
@@ -98,11 +105,22 @@ export default function AtlasMap({
         Math.abs(p.lat - points[0].lat) <= 1 &&
         Math.abs(p.lng - points[0].lng) <= 1,
     );
-  const showAreas = mode === "Atlas" && ranked.length > 0;
+  const showAreas =
+    mode === "Atlas" && (ranked.length > 0 || summary.length > 0);
+  useEffect(() => {
+    if (rankArea) {
+      setGps(false);
+      select(null);
+      setStyle("areas");
+    }
+  }, [rankArea]);
   const style =
-    (preferred === "areas" && !showAreas) || (preferred === "heat" && !heatOK)
-      ? "grid"
-      : preferred;
+    preferred === "heat" && !heatOK && summary.length
+      ? "areas"
+      : (preferred === "areas" && !showAreas) ||
+          (preferred === "heat" && !heatOK)
+        ? "grid"
+        : preferred;
   const [position, setPosition] = useState(""),
     [accuracy, setAccuracy] = useState(0);
   const [privateView, setPrivateView] = useState(false);
@@ -211,6 +229,10 @@ export default function AtlasMap({
   useEffect(() => {
     const m = map.current!;
     const layer = L.layerGroup().addTo(m);
+    if (style === "areas" && summary.length)
+      return () => {
+        layer.remove();
+      };
     const used: L.Point[] = [];
     const byName = new Map(ranked.map((a, i) => [a.name, { ...a, i }]));
     const current = selected ? place(selected) : area;
@@ -297,7 +319,19 @@ export default function AtlasMap({
     return () => {
       layer.remove();
     };
-  }, [geo, area, selected, style, outline, dark, zoom, failed, tiles, city]);
+  }, [
+    geo,
+    area,
+    selected,
+    style,
+    outline,
+    dark,
+    zoom,
+    failed,
+    tiles,
+    city,
+    summary,
+  ]);
   useEffect(() => {
     setStyle(mode === "Atlas" && city ? "heat" : "grid");
   }, [reset, mode]);
@@ -383,6 +417,10 @@ export default function AtlasMap({
   useEffect(() => {
     const m = map.current!,
       layer = L.layerGroup().addTo(m);
+    if (style === "areas" && summary.length)
+      return () => {
+        layer.remove();
+      };
     const old = new Map(previous.map((p) => [key(p), p.count]));
     const items = mode === "Cluster lab" && report ? report.points : points;
     if (!areas.length && city && style === "heat") {
@@ -524,6 +562,7 @@ export default function AtlasMap({
     };
   }, [
     band,
+    summary,
     points,
     previous,
     mode,
@@ -677,6 +716,7 @@ export default function AtlasMap({
     }
   }
   function home() {
+    focusRank("");
     usedGPS.current = false;
     setGps(false);
     setNotice("");
@@ -694,6 +734,15 @@ export default function AtlasMap({
         ref={el}
         aria-label="Map of aggregated reports"
       />
+      {style === "areas" && !!summary.length && (
+        <RankedLayer
+          map={map}
+          summary={summary}
+          selected={rankArea}
+          choose={focusRank}
+          category={category}
+        />
+      )}
       {heatOK && (
         <React.Suspense
           fallback={
@@ -735,10 +784,15 @@ export default function AtlasMap({
               <button
                 key={s}
                 aria-pressed={style === s}
-                onClick={() => setStyle(s)}
+                onClick={() => {
+                  focusRank("");
+                  setStyle(s);
+                }}
               >
                 {s === "areas"
-                  ? "Areas"
+                  ? summary.length
+                    ? "Districts"
+                    : "Areas"
                   : s === "grid"
                     ? "Grid"
                     : s === "heat"
@@ -893,7 +947,23 @@ export default function AtlasMap({
         </div>
       )}
       <div className="legend">
-        {style === "areas" ? (
+        {style === "areas" && summary.length ? (
+          <>
+            <b>
+              {category} · {period}
+            </b>
+            <div>
+              Lower <span className="ramp" /> Higher
+            </div>
+            <small>
+              {rankArea
+                ? rankArea +
+                  " · " +
+                  fmt(summary.find((a) => a.area[0] === rankArea)?.total || 0)
+                : "Select an area for counts"}
+            </small>
+          </>
+        ) : style === "areas" ? (
           <>
             <b>Mapped reports by area · quintiles</b>
             <div>

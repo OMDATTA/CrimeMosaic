@@ -1,3 +1,5 @@
+import { useSummary, AreaList } from "./AreaHeat";
+import type { SearchState } from "./CrimeFinder";
 import { TypeBars, useTypes } from "./Hotspots";
 import { Workspace } from "./Workspace";
 const Research = lazy(() =>
@@ -88,6 +90,13 @@ function App() {
     [metres, setMetres] = useState(0),
     [matchDistance, setMatch] = useState(3200);
   const [districtCity, openDistrict] = useState<DistrictCity>("paris");
+  const [crimeQuery, searchCrime] = useState<SearchState>({
+    q: "",
+    bucket: "",
+  });
+  const [initialDistrict, focusDistrict] = useState("");
+  const [initialMeasure, setMeasure] = useState("");
+  const [indiaField, changeField] = useState(0);
   const [route, setRoute] = useState<Journey>();
   function navigate(path: Journey) {
     invalidate();
@@ -100,7 +109,12 @@ function App() {
   function travel(next: "world" | "atlas" | "india") {
     invalidate();
     setModal("");
-    if (next === "world") setRoute(undefined);
+    if (next === "world") {
+      setRoute(undefined);
+      searchCrime({ q: "", bucket: "" });
+      changeField(0);
+      setMeasure("");
+    }
     view(next);
   }
 
@@ -176,6 +190,17 @@ function App() {
     [mode, prev, floor],
   );
   const geo = useAreas(src?.city ?? null, points);
+  const summary = useSummary(
+    data ?? null,
+    src?.city ?? null,
+    geo.areas,
+    month,
+    mode === "Atlas" && src?.origin === "Archive" ? cat : "",
+  );
+  const [rankArea, focusRank] = useState("");
+  useEffect(() => {
+    focusRank("");
+  }, [cat, month, reset, mode]);
   const annual = month.length === 4;
   const hint = (p: Cell) =>
     data?.hints?.[
@@ -255,7 +280,7 @@ function App() {
     bump((v) => v + 1);
     setCollapsed(false);
   }
-  async function sample(id: City, linked = false) {
+  async function sample(id: City, linked = false, category = "", when = "") {
     invalidate();
     const ticket = epoch.current;
     setBusy("Opening archive…");
@@ -269,6 +294,13 @@ function App() {
           name: cities[id].name,
           origin: "Archive",
         });
+        if (
+          category &&
+          d.rows.some((r) => r[0] === when && r[3] === category)
+        ) {
+          setCat(category);
+          setMonth(when);
+        }
         if (linked) {
           const q = new URLSearchParams(location.search),
             m = q.get("month"),
@@ -643,18 +675,33 @@ function App() {
           dark={dark}
           busy={busy}
           error={err}
-          india={() => travel("india")}
-          openStats={(id) => {
+          searchCrime={searchCrime}
+          crimeQuery={crimeQuery}
+          india={(field = 0) => {
+            changeField(field);
+            travel("india");
+          }}
+          openStats={(id, measure = "", district = "") => {
+            focusDistrict(district);
+            setMeasure(measure);
             openDistrict(id);
             view("districts");
           }}
-          openArchive={(id) => sample(id)}
+          openArchive={(id, category, when) =>
+            sample(id, false, category, when)
+          }
         />
       ) : screen === "districts" ? (
         <Districts
           city={districtCity}
           key={districtCity}
-          go={openDistrict}
+          initialDistrict={initialDistrict}
+          initialMeasure={initialMeasure}
+          go={(v) => {
+            focusDistrict("");
+            setMeasure("");
+            openDistrict(v);
+          }}
           dark={dark}
           back={() => (route ? navigate(route) : travel("world"))}
         />
@@ -667,9 +714,10 @@ function App() {
         />
       ) : screen === "india" ? (
         <India
+          initialField={indiaField}
           initial={
-            route?.country.code === "356" && route.region && route.city
-              ? { state: route.region.name, district: route.city.name }
+            route?.country.code === "356" && route.region
+              ? { state: route.region.name, district: route.city?.name || "" }
               : undefined
           }
           sample={sample}
@@ -734,6 +782,24 @@ function App() {
                       ))}
                     </select>
                   </div>
+                  {summary.length > 0 && (
+                    <AreaList
+                      key={cat + month}
+                      summary={summary}
+                      cat={cat}
+                      selected={rankArea}
+                      choose={focusRank}
+                    />
+                  )}
+                  {mode === "Atlas" &&
+                    cat &&
+                    !summary.length &&
+                    !points.length && (
+                      <p role="status">
+                        No cell or mapped area has five matching reports. Try a
+                        different category or period.
+                      </p>
+                    )}
                   {mode !== "Atlas" && (
                     <label className="compare">
                       Compare with{" "}
@@ -840,7 +906,7 @@ function App() {
                         ))}
                       </section>
                       <section>
-                        {geo.ranked.length > 0 && (
+                        {!summary.length && geo.ranked.length > 0 && (
                           <>
                             <h2>
                               {src.city === "lon"
@@ -1266,6 +1332,9 @@ function App() {
           <article>
             {src && (
               <AtlasMap
+                rankArea={rankArea}
+                focusRank={focusRank}
+                summary={summary}
                 typesFor={typesFor}
                 period={month}
                 category={cat}

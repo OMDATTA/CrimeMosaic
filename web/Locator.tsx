@@ -1,3 +1,5 @@
+import { DistrictHeat } from "./AreaHeat";
+import { indiaState, CrimeFinder, type SearchState } from "./CrimeFinder";
 import { CityHeat } from "./Hotspots";
 import { overlayRenderer, openMap } from "./basemap";
 import { cityReports } from "./cityReports";
@@ -188,6 +190,8 @@ const pin = (selected = false) =>
   });
 const empty: Row[] = [];
 export function Navigator({
+  crimeQuery,
+  searchCrime,
   route,
   change,
   exit,
@@ -198,12 +202,14 @@ export function Navigator({
   busy,
   error,
 }: {
+  crimeQuery: SearchState;
+  searchCrime: (v: SearchState) => void;
   route: Journey;
   change: (v: Journey) => void;
   exit: () => void;
-  openArchive: (id: City) => void;
-  openStats: (id: DistrictCity) => void;
-  india: () => void;
+  openArchive: (id: City, category?: string, time?: string) => void;
+  openStats: (id: DistrictCity, measure?: string, name?: string) => void;
+  india: (field?: number) => void;
   dark: boolean;
   busy: string;
   error: string;
@@ -227,6 +233,7 @@ export function Navigator({
     box = useRef<HTMLDivElement>(null);
   const current = area || city || region;
   const id = city?.id || "";
+  const [preview, setPreview] = useState({ label: "", time: "" });
   const [matched, match] = useState(false);
   useEffect(() => {
     let active = true;
@@ -235,7 +242,12 @@ export function Navigator({
         .then((d) => {
           if (active)
             match(
-              d.rows.some((r) => r[1] === region.name && r[2] === city.name),
+              d.rows.some(
+                (r) =>
+                  r[0] === "2022" &&
+                  r[1] === indiaState(region.name) &&
+                  r[2] === city.name,
+              ),
             );
         })
         .catch(() => {});
@@ -610,8 +622,21 @@ export function Navigator({
               : "World"}
           </button>
           <h1>{current?.name || country.name}</h1>
+          {!area && (
+            <CrimeFinder
+              matched={matched}
+              code={country.code}
+              scope={region?.name}
+              city={city?.name}
+              search={crimeQuery}
+              update={searchCrime}
+              open={openArchive}
+              stats={openStats}
+              india={india}
+            />
+          )}
           {(!city || matched) && !area && country.code === "356" && (
-            <button className="primary full" onClick={india}>
+            <button className="primary full" onClick={() => india()}>
               Annual district reports · 2017–22
             </button>
           )}
@@ -619,7 +644,9 @@ export function Navigator({
             <button
               className="primary full"
               disabled={!!busy}
-              onClick={() => openArchive(id as City)}
+              onClick={() =>
+                openArchive(id as City, preview.label, preview.time)
+              }
             >
               View incident map
             </button>
@@ -627,7 +654,7 @@ export function Navigator({
           {city && !area && Object.hasOwn(districtCities, id) && (
             <button
               className="primary full"
-              onClick={() => openStats(id as DistrictCity)}
+              onClick={() => openStats(id as DistrictCity, preview.label)}
             >
               View reported counts
             </button>
@@ -869,8 +896,26 @@ export function Navigator({
       </aside>
       <article>
         <div ref={box} className="routeMap" />
+        {city && !area && Object.hasOwn(districtCities, id) && (
+          <DistrictHeat
+            query={crimeQuery.q}
+            preview={setPreview}
+            id={id as DistrictCity}
+            key={id}
+            map={map}
+            open={openStats}
+            dark={dark}
+          />
+        )}
         {city && Object.hasOwn(cities, id) && (
-          <CityHeat key={id} city={id as City} map={map} dark={dark} />
+          <CityHeat
+            query={crimeQuery.q}
+            preview={setPreview}
+            key={id}
+            city={id as City}
+            map={map}
+            dark={dark}
+          />
         )}
         {(city || rows?.length === 0) && (
           <button className="here" onClick={here}>
