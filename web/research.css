@@ -213,3 +213,26 @@ dialog.research {
 .legend .band[aria-pressed="true"] {
   outline: 2px solid var(--teal);
 }
+@media print {
+  body:has(.research[open])
+    :not(:has(.research[open])):not(.research[open]):not(.research[open] *) {
+    display: none !important;
+  }
+  body:has(.research[open]) :has(.research[open]) {
+    display: contents !important;
+  }
+  dialog.research[open] {
+    position: static !important;
+    margin: 0;
+    max-width: 100%;
+    padding: 12px;
+  }
+  .research .rTable {
+    overflow: visible;
+  }
+  .research td,
+  .research th {
+    font-size: 11px;
+    padding: 6px 4px;
+  }
+}
