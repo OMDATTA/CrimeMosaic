@@ -43,3 +43,21 @@ export function openMap(
     fallback?.remove();
   };
 }
+
+// Leaflet 1.9 can redraw synchronously during fitBounds and lose track of a
+// queued frame. Ignore that frame if navigation has already removed this map.
+export function overlayRenderer() {
+  const renderer = L.canvas() as L.Canvas & { _redraw: () => void };
+  const draw = renderer._redraw.bind(renderer);
+  let attached = false;
+  renderer.on("add", () => {
+    attached = true;
+  });
+  renderer.on("remove", () => {
+    attached = false;
+  });
+  renderer._redraw = () => {
+    if (attached) draw();
+  };
+  return renderer;
+}

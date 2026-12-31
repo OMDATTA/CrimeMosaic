@@ -1,4 +1,4 @@
-import { openMap } from "./basemap";
+import { overlayRenderer, openMap } from "./basemap";
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import history from "./history.json";
@@ -206,7 +206,7 @@ export function Pair({
       root.current!.querySelectorAll<HTMLElement>(".pairedMap"),
     ).map((el, i) => {
       const m = L.map(el, {
-        preferCanvas: true,
+        renderer: overlayRenderer(),
         zoomControl: i === 0,
         minZoom: 1,
         maxZoom: 19,

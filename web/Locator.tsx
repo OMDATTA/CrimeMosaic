@@ -1,4 +1,4 @@
-import { openMap } from "./basemap";
+import { overlayRenderer, openMap } from "./basemap";
 import { cityReports } from "./cityReports";
 import L from "leaflet";
 import { feature } from "topojson-client";
@@ -370,7 +370,7 @@ export function Navigator({
       minZoom: 1,
       maxZoom: 20,
       zoomSnap: 0.25,
-      preferCanvas: true,
+      renderer: overlayRenderer(),
       worldCopyJump: true,
     }).setView(
       current

@@ -1,4 +1,4 @@
-import { streets } from "./basemap";
+import { overlayRenderer, streets } from "./basemap";
 import type { Pair } from "./spatial";
 const Signals = React.lazy(() => import("./Signals"));
 import React, { useEffect, useRef, useState } from "react";
@@ -113,7 +113,7 @@ export default function AtlasMap({
   useEffect(() => {
     const m = (map.current = L.map(el.current!, {
       zoomSnap: 0.25,
-      preferCanvas: true,
+      renderer: overlayRenderer(),
       zoomControl: false,
       minZoom: 2,
       maxZoom: 18,
