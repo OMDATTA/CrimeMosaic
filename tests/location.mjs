@@ -80,6 +80,24 @@ try {
   await p.waitForLoadState("networkidle");
   assert.equal(await center(), before);
   assert.doesNotMatch(requests.join(" "), /22\.572|88\.363/);
+  // The country explorer is mounted separately from the incident atlas.
+  requests.length = 0;
+  await p.goto(new URL("/", p.url()).href);
+  await p.locator(".countryList").getByText("Spain", { exact: true }).click();
+  await p.locator(".routeMap .orangeSpot").first().waitFor();
+  if (supported) {
+    await p.locator(".routeMap canvas.leaflet-image-layer").waitFor();
+    await p.waitForLoadState("networkidle");
+    assert.ok(
+      requests.some((url) =>
+        url.startsWith("https://tiles.openfreemap.org/styles/"),
+      ),
+    );
+  }
+  assert.equal(
+    requests.some((url) => url.includes("cartocdn.com")),
+    false,
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Hotspots, in-view GPS, private off-screen view and restoration passed",

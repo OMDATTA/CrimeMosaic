@@ -9,11 +9,13 @@ try {
     errors.push(e.message);
     console.log(e.message);
   });
-  await p.route("https://*.basemaps.cartocdn.com/**", (r) => r.abort());
+  const requests = [];
+  p.on("request", (r) => requests.push(r.url()));
+  await p.route(/^https:\/\//, (r) => r.abort());
   const base = "http://127.0.0.1:8000";
   await p.goto(base);
   await p.emulateMedia({ reducedMotion: "reduce" });
-  await p.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+
   assert.equal(
     await p.getByText(/Explore neighbourhoods|Explore district maps/).count(),
     0,
@@ -35,6 +37,17 @@ try {
   ]) {
     console.log(name);
     await p.locator(".countryList").getByText(nation, { exact: true }).click();
+    if (name === "Seville") {
+      await p
+        .locator(".routeMap img.leaflet-tile")
+        .first()
+        .waitFor({ state: "attached" });
+      assert.ok(
+        requests.some((url) =>
+          url.startsWith("https://tile.openstreetmap.org/"),
+        ),
+      );
+    }
     if (region) await place(region);
     await place(name);
     await p.locator(".placeList button").first().waitFor();
@@ -111,6 +124,10 @@ try {
     .getByText(/Too many groups/)
     .first()
     .waitFor({ timeout: 30000 });
+  assert.equal(
+    requests.some((url) => url.includes("cartocdn.com")),
+    false,
+  );
   assert.deepEqual(errors, []);
   console.log(
     "City guides, DC, deep links, history, comparison and multi-file import passed",

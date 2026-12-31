@@ -1,3 +1,4 @@
+import { openMap } from "./basemap";
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import history from "./history.json";
@@ -207,17 +208,10 @@ export function Pair({
       const m = L.map(el, {
         preferCanvas: true,
         zoomControl: i === 0,
+        minZoom: 1,
+        maxZoom: 19,
         zoomAnimation: false,
       });
-      L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/" +
-          (dark ? "dark_all" : "light_all") +
-          "/{z}/{x}/{y}.png",
-        {
-          attribution:
-            '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',
-        },
-      ).addTo(m);
       for (const { lat, lng, count } of i ? now : then)
         L.rectangle(
           [
@@ -255,12 +249,19 @@ export function Pair({
         syncing = false;
       }),
     );
+    const closeMaps = maps.map((m) => openMap(m, dark));
     const resize = new ResizeObserver(fit);
     resize.observe(root.current!);
     fit();
     return () => {
       resize.disconnect();
-      maps.forEach((m) => m.remove());
+      closeMaps.forEach((close) => close());
+      maps.forEach((m) => {
+        m.eachLayer((layer) => {
+          if (layer instanceof L.Path) layer.remove();
+        });
+        m.remove();
+      });
     };
   }, []);
   return (

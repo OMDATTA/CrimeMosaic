@@ -1,3 +1,4 @@
+import { openMap } from "./basemap";
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import type { Geometry } from "geojson";
@@ -170,6 +171,8 @@ function Explorer({
   useEffect(() => {
     const m = (map.current = L.map(root.current!, {
       zoomControl: false,
+      minZoom: 1,
+      maxZoom: 18,
       zoomAnimation: false,
       markerZoomAnimation: false,
       fadeAnimation: false,
@@ -188,20 +191,7 @@ function Explorer({
   }, []);
   useEffect(() => {
     if (!tiles) return;
-    const layer = L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/" +
-        (dark ? "dark_all" : "light_all") +
-        "/{z}/{x}/{y}.png",
-      {
-        subdomains: "abcd",
-        maxZoom: 18,
-        attribution:
-          '© <a href="https://openstreetmap.org/copyright">OSM</a> · <a href="https://carto.com/attributions">CARTO</a>',
-      },
-    ).addTo(map.current!);
-    return () => {
-      layer.remove();
-    };
+    return openMap(map.current!, dark);
   }, [dark, tiles]);
   useEffect(() => {
     const m = map.current!,

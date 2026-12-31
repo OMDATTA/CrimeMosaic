@@ -1,3 +1,4 @@
+import { streets } from "./basemap";
 import type { Pair } from "./spatial";
 const Signals = React.lazy(() => import("./Signals"));
 import React, { useEffect, useRef, useState } from "react";
@@ -180,22 +181,19 @@ export default function AtlasMap({
     }
     const satellite = base === "Satellite";
     const day = period.length === 7 ? period + "-15" : period + "-06-15";
-    const layer = L.tileLayer(
+    const layer = (
       satellite
-        ? "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/" +
-            day +
-            "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"
-        : "https://{s}.basemaps.cartocdn.com/" +
-            (dark ? "dark_all" : "light_all") +
-            "/{z}/{x}/{y}.png",
-      {
-        maxNativeZoom: satellite ? 9 : 18,
-        attribution: satellite
-          ? "NASA GIBS · MODIS Terra · regional imagery"
-          : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        maxZoom: 18,
-        subdomains: "abcd",
-      },
+        ? L.tileLayer(
+            "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/" +
+              day +
+              "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
+            {
+              maxNativeZoom: 9,
+              attribution: "NASA GIBS · MODIS Terra · regional imagery",
+              maxZoom: 18,
+            },
+          )
+        : streets()
     ).addTo(m);
     let failures = 0,
       loaded = 0;

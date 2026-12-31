@@ -1,3 +1,4 @@
+import { openMap } from "./basemap";
 import { cityReports } from "./cityReports";
 import L from "leaflet";
 import { feature } from "topojson-client";
@@ -366,6 +367,8 @@ export function Navigator({
   useEffect(() => {
     const m = (map.current = L.map(box.current!, {
       zoomControl: false,
+      minZoom: 1,
+      maxZoom: 20,
       zoomSnap: 0.25,
       preferCanvas: true,
       worldCopyJump: true,
@@ -377,23 +380,19 @@ export function Navigator({
     ));
     L.control.zoom({ position: "topright" }).addTo(m);
     L.control.scale({ imperial: false }).addTo(m);
-    L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/" +
-        (dark ? "dark_all" : "light_all") +
-        "/{z}/{x}/{y}.png",
-      {
-        maxZoom: 20,
-        maxNativeZoom: 19,
-        attribution:
-          '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a> · © <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://www.geonames.org/">GeoNames</a> · Natural Earth · <a href="https://openfreemap.org/">OpenFreeMap</a>',
-      },
-    )
-      .on("tileerror", () => warn(true))
-      .addTo(m);
+    m.attributionControl.addAttribution(
+      '<a href="https://www.geonames.org/">GeoNames</a> · Natural Earth',
+    );
+    warn(false);
+    const closeMap = openMap(m, dark, warn);
     const resize = new ResizeObserver(() => m.invalidateSize());
     resize.observe(box.current!);
     return () => {
       resize.disconnect();
+      closeMap();
+      m.eachLayer((layer) => {
+        if (layer instanceof L.Path) layer.remove();
+      });
       m.remove();
     };
   }, [dark]);

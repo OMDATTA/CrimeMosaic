@@ -4,7 +4,7 @@ Use the [README](README.md#run-locally) for the local server. With the server ru
 
 ## Data handling
 
-Use the public site only with public or appropriately authorised records. CSVs and raw JSON are processed inside the browser. Running Cluster lab sends aggregate centres and counts for both selections to the API. Tile requests disclose the requested map extent to CARTO. GPS is optional. The theme preference persists locally. Reloading clears imported records from the app. Downloads remain on your device.
+Use the public site only with public or appropriately authorised records. CSVs and raw JSON are processed inside the browser. Running Cluster lab sends aggregate centres and counts for both selections to the API. Tile requests disclose the requested map extent to the active basemap provider. Country, district, comparison and hotspot maps use OpenFreeMap with a standard OpenStreetMap fallback. Review the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) before scaling traffic. GPS is optional. The theme preference persists locally. Reloading clears imported records from the app. Downloads remain on your device.
 
 Display thresholds do not anonymise published archives. Review source rights, rare categories and disclosure risk before publishing a snapshot. Never commit private inputs, credentials or environment files. Report sensitive issues privately to the repository owner. Omit raw records from logs and issue reports.
 
