@@ -77,6 +77,12 @@ try {
   );
   await click("Stop locating");
   await p.locator(".gpspoint").waitFor({ state: "detached" });
+  // Unmounting the location marker and restoring the viewport are separate
+  // React updates. Network idle can already be true while tiles are paused.
+  await p.waitForFunction(
+    (expected) => document.querySelector(".coords")?.innerText === expected,
+    before,
+  );
   await p.waitForLoadState("networkidle");
   assert.equal(await center(), before);
   assert.doesNotMatch(requests.join(" "), /22\.572|88\.363/);
