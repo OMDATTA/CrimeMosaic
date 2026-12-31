@@ -27,7 +27,24 @@ export function vector(
       "https://tiles.openfreemap.org/styles/" + (dark ? "dark" : "liberty"),
     attributionControl: false,
     interactive: false,
-  }).addTo(m);
+  }) as L.MaplibreGL & {
+    _transitionEnd: () => void;
+    _resizeContainer: () => void;
+    _zoomEnd: () => void;
+  };
+  // Bridge 0.1.3 defers resize and zoom work even after removal. Coalesce
+  // frames and check ownership before reading a possibly detached map.
+  let frame = 0;
+  layer._transitionEnd = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (!m.hasLayer(layer)) return;
+      layer._resizeContainer();
+      layer.getMaplibreMap().resize();
+      layer._zoomEnd();
+    });
+  };
+  layer.addTo(m);
   const gl = layer.getMaplibreMap();
   const credit =
     '<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
@@ -63,6 +80,7 @@ export function vector(
     if (++errors > 5 || !gl.getStyle()) onError();
   });
   return () => {
+    cancelAnimationFrame(frame);
     m.attributionControl.removeAttribution(visible);
     layer.remove();
   };
