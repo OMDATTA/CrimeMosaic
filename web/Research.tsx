@@ -170,7 +170,8 @@ function Plot({
             strokeWidth=".45"
           >
             <title>
-              {c.lat.toFixed(4)}, {c.lng.toFixed(4)} · {c.count} reports ·{" "}
+              {c.lat.toFixed(4)}, {c.lng.toFixed(4)} ·{" "}
+              {c.count ? c.count + " reports" : "suppressed or absent"} ·{" "}
               {labels[i] < 0
                 ? "unassigned"
                 : heat
@@ -497,7 +498,19 @@ function Advanced(p: Props) {
     </>
   );
 }
+type Roll = {
+  period: string;
+  radius: number;
+  minimum: number;
+  groups: number;
+  coverage: number;
+  silhouette?: number;
+};
 function Trends() {
+  const { data: history } =
+    useAsset<Record<string, { version: string; tests: Roll[] }>>(
+      "rolling.json",
+    );
   const [city, pick] = useState("chi"),
     [pos, set] = useState(35),
     [threshold, update] = useState(50),
@@ -539,6 +552,10 @@ function Trends() {
               : 2,
     };
   });
+  const evaluation =
+    history?.[city]?.version === d.version
+      ? history[city].tests.find((t) => t.period === current.period)
+      : undefined;
   const peak = Math.max(...d.series.map((v) => v.total));
   return (
     <>
@@ -615,7 +632,7 @@ function Trends() {
       <div className="rPair">
         <Plot
           title={before.period}
-          cells={rows}
+          cells={rows.map((c) => ({ ...c, count: c.prior ?? 0 }))}
           labels={rows.map((c) => (c.prior >= threshold ? 0 : -1))}
         />
         <Plot
@@ -630,6 +647,21 @@ function Trends() {
         months from January 2023, green dots also meet it now. Grey means below
         threshold or missing. Cells with fewer than five reports are suppressed.
       </p>
+      {evaluation && (
+        <details open>
+          <summary>Rolling DBSCAN check · {current.period}</summary>
+          <p>
+            Selected on the preceding 12 months · {evaluation.radius} m radius ·{" "}
+            {evaluation.minimum} cells minimum. On {current.period} these
+            settings found {evaluation.groups} groups covering{" "}
+            {percent(evaluation.coverage)} of visible reports. Silhouette{" "}
+            {num(evaluation.silhouette)}.
+          </p>
+          <button onClick={() => download(city + "-rolling", history?.[city])}>
+            Export 24 checks ↓
+          </button>
+        </details>
+      )}
       <h3>Largest increases · paired cells</h3>
       <div className="rTable">
         <table>
@@ -774,8 +806,9 @@ function Forecast() {
       </figure>
       <p>
         Errors are in reports. Δ error compares mean absolute error in the last
-        six windows with the first six. The interval uses the 90th percentile of
-        earlier absolute errors. Its measured coverage can be lower than 90%.
+        six windows with the first six. The LSTM uses a fixed 2022 training
+        window. The interval uses the 90th percentile of earlier absolute
+        errors. Its measured coverage can be lower than 90%.
       </p>
       <details>
         <summary>XGBoost explanation · last window</summary>

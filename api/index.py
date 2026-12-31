@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from mosaic.analysis import Analysis, analyze
+from mosaic.workspaces import router, accounts, budget
 from mosaic.sources import CITIES, aggregate, url
 
 app = FastAPI(
@@ -20,9 +21,24 @@ app = FastAPI(
 )
 
 
+app.include_router(router)
+
+
 @app.middleware("http")
 async def limits(request: Request, call_next):
-    if request.method == "POST":
+    if request.url.path.startswith(
+        (
+            "/api/v1/analyze",
+            "/api/v1/workspaces",
+            "/api/v1/admin/",
+            "/api/v1/month/",
+            "/api/v1/tiles/",
+        )
+    ) and not budget.allow(request.client.host if request.client else "unknown"):
+        return JSONResponse(
+            {"detail": "Request limit reached."}, 429, headers={"Retry-After": "60"}
+        )
+    if request.method in {"POST", "PUT"}:
         if request.headers.get("content-type", "").split(";")[0] != "application/json":
             return JSONResponse({"detail": "Use aggregate JSON."}, 415)
         size = request.headers.get("content-length", "")
@@ -48,6 +64,7 @@ def health():
         "service": "CrimeMosaic",
         "version": app.version,
         "models": ["dbscan", "kmeans"],
+        "serverBookmarks": bool(accounts()),
         "sources": list(CITIES),
     }
 

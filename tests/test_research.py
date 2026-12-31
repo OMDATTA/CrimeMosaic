@@ -42,6 +42,17 @@ class Research(unittest.TestCase):
                     len(s["cells"]), len({(x, y) for x, y, _ in s["cells"]})
                 )
 
+    def test_rolling(self):
+        for city in ("chi", "sf"):
+            d = read("public/rolling.json")[city]
+            grid = packed(city + "-history")
+            self.assertEqual(d["version"], grid["version"])
+            self.assertEqual(
+                [a["period"] for a in d["tests"]],
+                [m["period"] for m in grid["series"][12:]],
+            )
+            self.assertTrue(all(0 <= a["coverage"] <= 1 for a in d["tests"]))
+
     def test_models(self):
         bench = packed("benchmark")
         self.assertEqual(set(bench), set(read("web/profiles.json")))

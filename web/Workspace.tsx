@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cities, City } from "./data";
 const guide = {
   English: [
@@ -49,6 +49,42 @@ export function Workspace({ url }: { url: string }) {
   const [lang, language] = useState<keyof typeof guide>("English"),
     [items, set] = useState(readViews),
     [status, notice] = useState("");
+  const [available, enable] = useState(false),
+    [token, enter] = useState(""),
+    [remote, show] = useState<string[]>(),
+    [role, access] = useState("");
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/health")
+      .then((r) => r.json())
+      .then((v) => {
+        if (active) enable(v.serverBookmarks === true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  async function sync(views?: string[]) {
+    try {
+      const r = await fetch("/api/v1/workspaces", {
+        method: views ? "PUT" : "GET",
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+        },
+        body: views ? JSON.stringify({ views }) : undefined,
+        redirect: "error",
+      });
+      if (!r.ok) throw Error();
+      const data = await r.json();
+      if (data.role) access(data.role);
+      show(data.views);
+      notice(views ? "Server updated." : "Signed in.");
+    } catch {
+      notice("Unable to sync. Check your token or permissions.");
+    }
+  }
   const path = url.slice(location.origin.length);
   function update(next: string[]) {
     try {
@@ -98,6 +134,60 @@ export function Workspace({ url }: { url: string }) {
           </div>
         );
       })}
+      {available && (
+        <details>
+          <summary>Private server bookmarks</summary>
+          {!remote ? (
+            <>
+              <input
+                aria-label="Access token"
+                type="password"
+                placeholder="Access token"
+                autoComplete="off"
+                value={token}
+                onChange={(e) => enter(e.target.value)}
+              />
+              <button disabled={!token} onClick={() => sync()}>
+                Sign in
+              </button>
+            </>
+          ) : (
+            <>
+              <p>
+                {role} · {remote.length} saved on server
+              </p>
+              {role !== "viewer" && url && !remote.includes(path) && (
+                <button onClick={() => sync([path, ...remote].slice(0, 25))}>
+                  Save this link to server
+                </button>
+              )}
+              {remote.map((v) => (
+                <div key={v} className="line">
+                  <a href={v}>
+                    {new URLSearchParams(v.split("?")[1]).get("city")} ·{" "}
+                    {new URLSearchParams(v.split("?")[1]).get("month")}
+                  </a>
+                  {role !== "viewer" && (
+                    <button onClick={() => sync(remote.filter((s) => s !== v))}>
+                      Delete
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                onClick={() => {
+                  enter("");
+                  show(undefined);
+                  access("");
+                  notice("Signed out.");
+                }}
+              >
+                Sign out
+              </button>
+            </>
+          )}
+        </details>
+      )}
       {status && <small role="status">{status}</small>}
       <small>
         Up to 25 public archive links on this device. No imported files or GPS

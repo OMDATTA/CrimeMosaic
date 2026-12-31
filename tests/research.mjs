@@ -14,6 +14,9 @@ try {
     .getByRole("heading", { name: "Chicago", exact: true })
     .first()
     .waitFor();
+  await page.getByText("Quick guide & saved views").click();
+  await click("Save archive view");
+  await click("Remove");
   await click("Cluster lab");
   await click("Research lab · Compare models ↗");
   const lab = page.getByRole("dialog", { name: "Research lab" });
@@ -35,6 +38,9 @@ try {
   await lab.getByText(/smallest mean absolute error/).waitFor();
   await click("Monthly change");
   await lab.getByText(/Largest increases/).waitFor();
+  await lab.getByText(/Rolling DBSCAN check/).waitFor();
+  await lab.getByLabel("History archive").selectOption("sf");
+  await lab.locator('a[href*="data.sfgov.org"]').waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(
     await lab.evaluate((el) => el.scrollWidth <= el.clientWidth + 2),

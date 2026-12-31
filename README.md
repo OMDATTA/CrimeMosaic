@@ -17,6 +17,21 @@ For example, a Chicago neighbourhood can record more reports in June even as its
 
 **Orange pins mark places.** Select a city labelled **Reports** to see which figures are available. Geographic coverage is wider than the crime datasets. A location without a report layer has no published count in this atlas.
 
+## Research lab
+
+Open **Atlas → Cluster lab → Research lab** from any incident archive. The four tabs answer different questions.
+
+| Tab | What to try |
+| --- | --- |
+| Model comparison | Compare DBSCAN, HDBSCAN, OPTICS, K-Means++ and a Gaussian mixture on the same final-period cells from any of 17 published archives. Change the density minimum or export the benchmark. |
+| Advanced settings | Run a local experiment on your selected filters. Compare two-period ST-DBSCAN, weighted density, Haversine distances, automatic radius and k selection, seeded starts and corrected local Gi* statistics. |
+| Monthly change | Play 36 months of Chicago or San Francisco grids from 2023–25. Check persistent and newly elevated cells, paired increases and 24 rolling DBSCAN evaluations per city. |
+| Forecast tests | Compare 7-day and 30-day Chicago estimates with actual counts. Inspect intervals, unusual days and Tree SHAP explanations. The 28-day moving average achieved the lowest mean absolute error at both horizons. |
+
+[Read the study and reproduce the results](RESEARCH.md) · [Local feature engineering](OPERATIONS.md#feature-engineering)
+
+Use **Print / PDF** to save a lab view. **Quick guide & saved views** provides instructions in English, Hindi, Bengali, Spanish and French. Saved archive links preserve the period, category, mode, comparison selection and clustering settings.
+
 ## Explore the atlas
 
 - **Start with a country.** Select an orange pin, map outline or list entry. Larger countries open states or regions first. Smaller countries generally open cities directly. Use the breadcrumb to return to a previous level.
@@ -99,22 +114,22 @@ A shift in a cluster centre can result from a change in reporting volume or cove
 
 ## Model inputs and settings
 
-The [analysis service](mosaic/analysis.py) receives **three fields per grid cell**. Latitude and longitude give the two spatial dimensions. Report count gives the cell's weight. Each period can contain up to 1,200 distinct cells. The next nine rows after those three describe experiments that would require additional data or processing.
+The [analysis service](mosaic/analysis.py) receives **three fields per grid cell**. Latitude and longitude give the two spatial dimensions. Report count gives the cell's weight. Each period can contain up to 1,200 distinct cells. The remaining fields are available through the local feature builder where inputs permit. They are not silently added to spatial distances.
 
 | Input | Current use or proposed experiment |
 | --- | --- |
 | 1. Latitude | **Active.** Convert the cell centre's latitude to a north–south distance in metres. |
 | 2. Longitude | **Active.** Scale the east–west distance using the city's mean latitude. |
 | 3. Report count | **Active.** Filter cells, weight K-Means and calculate both methods' reported centres. DBSCAN counts neighbouring cells equally. |
-| 4. Hour of occurrence | **Proposed.** Use local event time and cyclic encoding so 23:00 stays close to midnight. |
-| 5. Day of week | **Proposed.** Compare weekdays and weekends and test a seven-day cycle. |
+| 4. Hour of occurrence | **Local feature builder.** Use local event time and cyclic encoding so 23:00 stays close to midnight. |
+| 5. Day of week | **Local feature builder.** Compare weekdays and weekends and test a seven-day cycle. |
 | 6. Month or season | **Period filter today.** Test seasonality across multiple years. |
 | 7. Offence category | **Filter today.** Compare category-specific models and encoded categories after harmonising definitions. |
-| 8. Historical frequency | **Proposed.** Compute trailing counts for the same cell using only earlier periods. |
-| 9. Recent growth | **Proposed.** Compare complete periods and flag small or zero baselines. |
-| 10. Population density | **Proposed context.** Match census boundaries and years before comparing rates. |
-| 11. Land use | **Proposed context.** Compare residential, commercial and mixed areas using dated land-use maps. |
-| 12. Distance to transport hubs | **Proposed context.** Calculate distance in metres to the nearest mapped station or interchange. |
+| 8. Historical frequency | **Local feature builder.** Compute trailing counts for the same cell using only earlier periods. |
+| 9. Recent growth | **Local feature builder.** Compare complete periods and flag small or zero baselines. |
+| 10. Population density | **Optional context CSV.** Match census boundaries and years before comparing rates. |
+| 11. Land use | **Optional context CSV.** Compare residential, commercial and mixed areas using dated land-use maps. |
+| 12. Distance to transport hubs | **Optional stations CSV.** Calculate distance in metres to the nearest mapped station or interchange. |
 
 Keep the spatial model as a baseline. Test each additional feature separately on the same held-out periods. Monthly aggregates cannot recover an incident's hour or weekday. Exclude unavailable features and record which inputs each experiment used.
 
@@ -135,7 +150,7 @@ Three hyperparameters determine cluster membership directly. The report threshol
 **Try Chicago in June 2024.** The calibrated profile uses 2,300 m, three cells and 80 reports per cell. It finds three groups covering 42.2% of reports in cells with at least five records. The baseline finds one group covering 82.3%. The profile separates concentrations at the cost of leaving more reports outside them. The live lab's grouped percentage uses only cells passing the selected threshold.
 
 <details>
-<summary><strong>Proposed advanced settings and model evaluation</strong></summary>
+<summary><strong>Advanced settings and model evaluation</strong></summary>
 
 | Method | Experiments |
 | --- | --- |
@@ -144,7 +159,7 @@ Three hyperparameters determine cluster membership directly. The report threshol
 
 The [calibration script](scripts/calibrate.py) evaluated 2,916 combinations across 17 city profiles. Sixteen profiles use one earlier month for tuning. Chicago uses five. Each reserves the last month for evaluation. These short histories limit conclusions about seasonality.
 
-A model comparison dashboard should use identical cells, categories and periods. Keep silhouette, stability, coverage, noise and runtime visible. Show the sample size and distinguish an undefined score from zero. Add Davies–Bouldin, Calinski–Harabasz, K-Means inertia, adjusted Rand agreement across repeated fits and density-based validation (DBCV). For forecasts, measure MAE, RMSE and interval coverage on successive unseen periods.
+The published model comparison uses common cells per archive and reports silhouette, coverage, noise, runtime, Davies–Bouldin, Calinski–Harabasz, weighted K-Means inertia, adjusted Rand stability and DBCV where defined. Forecast evaluation reports MAE, RMSE, interval coverage and error drift. See [the study](RESEARCH.md) for exclusions and denominators.
 
 </details>
 
@@ -161,69 +176,16 @@ A model comparison dashboard should use identical cells, categories and periods.
 
 ## Roadmap
 
-The priorities below describe proposed work. Start with longer, better documented histories so that model comparisons have enough evidence behind them.
+| Area | Available now | Remaining deployment or data work |
+| --- | --- | --- |
+| Maps | Orange marker groups, full screen, loaded-street proximity, optional building outlines, address and external Google Maps links for terrain and satellite views | Coverage depends on providers. Integrated imagery and house-number geocoding would need an appropriate provider agreement. |
+| India | Matching city and state names can open district reports directly for 2017–22 | District counts remain distinct from municipal incidents. Additional verified incident archives are needed. |
+| Analysis | Interactive experiments, published five-model benchmarks and 48 rolling density evaluations | Extend comparable time series beyond Chicago and San Francisco and validate the remaining cities. |
+| Forecasting | Seasonal and moving-average baselines, Random Forest, XGBoost, LSTM, Isolation Forest and SHAP | Validate on new periods and geographies before considering operational use. |
+| Operations | Local bookmarks, opt-in authenticated server bookmarks, role checks, process quotas, optional PostGIS and Redis, batch release tools, audit and recovery scripts | Configure persistent storage, protected credentials, edge quotas, retention, monitoring and scheduled jobs on the chosen host. |
+| Research | [Methods and results](RESEARCH.md), exportable trials and reproducible scripts | Independent review, external replication and formal publication remain open. |
 
-<details open>
-<summary><strong>1. Expand the data and validate changes over time</strong></summary>
-
-- Target 24–36 months of comparable incident records per selected city. Start with Chicago and additional Indian metros. Annual community totals alone cannot support a street-level study.
-- Automate permitted refreshes from official police and municipal portals. Version each snapshot and publish source dates, definitions, licences, coverage gaps and a downloadable quality report.
-- Extend duplicate and coordinate checks to flag repeated placeholder locations. Harmonise offence categories while preserving the original labels. Show population-normalised rates only where geography, time and denominators match.
-- Use rolling evaluation windows, compare against simple baselines and publish performance by city. Move a feature into the default model only when the improvement holds across multiple periods.
-
-</details>
-
-<details>
-<summary><strong>2. Compare clustering methods and test spatial significance</strong></summary>
-
-- Make the existing offline space-time experiment interactive with ST-DBSCAN. Compare HDBSCAN for variable densities and OPTICS across distance scales. Test Gaussian mixtures for overlapping groups.
-- Use Getis–Ord Gi* to test local concentrations, define the neighbourhood in advance and correct for multiple comparisons. Keep the existing global Moran's I study for context.
-- Put automatic parameter selection, repeatable experiments and sensitivity plots in an advanced panel. Let readers compare models on a shared map scale and export the settings alongside results.
-
-</details>
-
-<details>
-<summary><strong>3. Improve the map and everyday navigation</strong></summary>
-
-- Smooth the transition from city to street, group overlapping markers and improve address search, reverse geocoding and road and building outlines. Evaluate optional Google Maps, satellite and terrain layers against licensing, cost and privacy requirements.
-- Add full-screen browsing, bookmarked locations, GPS accuracy indicators, historical animation and side-by-side neighbourhood comparisons. Extend shared links to preserve map position, filters and layer choices.
-- Add an onboarding tour, interactive legend, advanced filters, loading previews and clearer missing-data indicators. Improve mobile layouts, keyboard support, colour-blind palettes and multilingual labels.
-- Offer accessible explanations of each result, a methodology view and PDF reports with the data period, source, settings and limitations.
-
-</details>
-
-<details>
-<summary><strong>4. Scale ingestion and storage as usage grows</strong></summary>
-
-- Keep React, FastAPI, DuckDB, Docker, Vercel and GitHub Actions. The [optional local stack](OPERATIONS.md#optional-local-postgis-and-redis-services) already provides PostgreSQL, PostGIS and Redis. Benchmark spatial queries and cache behaviour before moving shared traffic to it.
-- Evaluate S3-compatible storage for versioned snapshots, Celery workers for background refreshes, Pandas for data preparation where useful and MLflow for comparing experiment runs. Track processing time and failed jobs.
-
-</details>
-
-<details>
-<summary><strong>5. Evaluate aggregate forecasting and anomaly detection</strong></summary>
-
-- With sufficiently detailed histories, compare day and night, weekday and weekend, seasonal patterns, emerging concentrations and persistence. Use Isolation Forest to flag unusual aggregate changes for review.
-- For 7-day and 30-day counts, compare seasonal baselines, Random Forest and XGBoost. Consider LSTM only when longer sequences justify it. Check forecast intervals, explain feature contributions with SHAP and monitor drift.
-- Distinguish observations from forecasts, show uncertainty and avoid scoring individuals or promising route safety. Historical report volumes reflect differences in reporting and collection.
-
-</details>
-
-<details>
-<summary><strong>6. Strengthen privacy, security and operations</strong></summary>
-
-- Expand upload validation, dependency scanning and automated checks. Apply per-client rate limits at the public edge, manage secrets outside Git and track errors and latency without logging sensitive records.
-- Require authentication for private saved workspaces, separate administrator and ingestion permissions, and support consent withdrawal and deletion for stored location data.
-- Review aggregation thresholds and rare combinations before release. Test backup restoration and deployment rollback. Keep private imports out of public archives.
-
-</details>
-
-<details>
-<summary><strong>7. Make the research reproducible</strong></summary>
-
-Publish a benchmark and research paper comparing spatial and space-time methods across cities. Include dataset versions, preprocessing decisions, parameter grids, seeds, evaluation periods, failed trials and limitations. Provide scripts that reproduce the figures without distributing restricted records.
-
-</details>
+See [operations](OPERATIONS.md) for the optional Celery, MLflow and S3 integrations. Public deployments never require a private incident upload.
 
 ## Large files
 

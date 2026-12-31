@@ -27,6 +27,8 @@ self.onmessage = async ({
     metres: number;
   };
 }) => {
+  if (!file || (files?.length || 1) > 100)
+    return error("Choose between one and 100 files.");
   const queue = files?.slice(1) ?? [];
   if (
     queue.length &&
@@ -160,6 +162,14 @@ self.onmessage = async ({
         throw Error(
           "Choose a prepared atlas JSON or an array of incident records.",
         );
+      const unique = new Set(
+        d.rows.map((r: Row) => JSON.stringify(r.slice(0, 4))),
+      );
+      if (unique.size !== d.rows.length)
+        throw Error("Duplicate prepared groups. Rebuild the aggregate file.");
+      for (const key of ["excluded", "duplicates", "conflicts", "outsideYear"])
+        if (d[key] != null && (!Number.isSafeInteger(d[key]) || d[key] < 0))
+          throw Error("Invalid quality counts.");
       return finish({
         rows: d.rows,
         dy: 0.01,

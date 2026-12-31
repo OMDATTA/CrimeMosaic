@@ -1238,6 +1238,7 @@ function App() {
           <article>
             {src && (
               <AtlasMap
+                archiveLink={archiveLink}
                 {...{
                   city: src.city,
                   mode,

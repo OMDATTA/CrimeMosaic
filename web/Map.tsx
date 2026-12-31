@@ -31,6 +31,7 @@ export const shade = (n: number) =>
   colors[n < 10 ? 0 : n < 25 ? 1 : n < 50 ? 2 : 3];
 import type { useAreas } from "./places";
 type Props = {
+  archiveLink: string;
   city: City | null;
   mode: string;
   points: Cell[];
@@ -46,6 +47,7 @@ type Props = {
   dy: number;
 };
 export default function AtlasMap({
+  archiveLink,
   city,
   mode,
   points,
@@ -573,7 +575,53 @@ export default function AtlasMap({
       setAccuracy(0);
     };
   }, [gps, reset, points]);
+  const usedGPS = useRef(false);
+  useEffect(() => {
+    if (gps) usedGPS.current = true;
+  }, [gps]);
+  useEffect(() => {
+    const args = new URLSearchParams(location.search);
+    if (!city || args.get("city") !== city || !archiveLink) return;
+    const layer = args.get("layer");
+    if (
+      layer === "areas" ||
+      layer === "circles" ||
+      layer === "grid" ||
+      layer === "heat"
+    )
+      setStyle(layer);
+    const pos = args.get("view")?.split(",").map(Number);
+    if (
+      pos?.length === 3 &&
+      Math.abs(pos[0] - cities[city].lat) < 2 &&
+      Math.abs(pos[1] - cities[city].lng) < 2 &&
+      pos[2] >= 2 &&
+      pos[2] <= 18
+    )
+      map.current?.setView([pos[0], pos[1]], pos[2], { animate: false });
+  }, []);
+  async function copyView() {
+    if (gps || usedGPS.current) {
+      setNotice("Use Fit study area before sharing after GPS.");
+      return;
+    }
+    const m = map.current!,
+      c = m.getCenter().wrap(),
+      u = new URL(archiveLink);
+    u.searchParams.set(
+      "view",
+      [c.lat.toFixed(4), c.lng.toFixed(4), m.getZoom()].join(","),
+    );
+    u.searchParams.set("layer", preferred);
+    try {
+      await navigator.clipboard.writeText(u.href);
+      setNotice("Map link copied.");
+    } catch {
+      window.prompt("Copy the map link", u.href);
+    }
+  }
   function home() {
+    usedGPS.current = false;
     setGps(false);
     setNotice("");
     select(null);
@@ -651,6 +699,9 @@ export default function AtlasMap({
         )}
         {layers && (
           <div className="pop">
+            {archiveLink && (
+              <button onClick={copyView}>Copy link with map centre</button>
+            )}
             <label>
               <input
                 type="checkbox"
