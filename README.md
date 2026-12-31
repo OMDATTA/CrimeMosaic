@@ -32,31 +32,12 @@ For example, a Chicago neighbourhood can record more reports in June even as its
 
 Four teammates built the original CrimeMosaic. Each took responsibility for a different part of the path from source file to map.
 
-<table>
-  <thead><tr><th>Symbol</th><th>Contributor</th><th align="left">Original contribution</th></tr></thead>
-  <tbody>
-    <tr>
-      <td align="center"><h3>🐂</h3></td>
-      <td><strong>Ankita</strong><br>Machine learning</td>
-      <td>Designed the model architecture, trained and exported DBSCAN and K-Means models, and integrated inference with FastAPI.</td>
-    </tr>
-    <tr>
-      <td align="center"><h3>🦂</h3></td>
-      <td><strong>Kunal</strong><br>Backend &amp; data</td>
-      <td>Built API routes, prepared and validated incoming records, and integrated error logging and utility data.</td>
-    </tr>
-    <tr>
-      <td align="center"><h3>📖</h3></td>
-      <td><strong>Sreemoyee</strong><br>Interface &amp; cartography</td>
-      <td>Designed the landing page and workspace, including how readers see clusters, shifts and trends on the map.</td>
-    </tr>
-    <tr>
-      <td align="center"><h3>🖊️</h3></td>
-      <td><strong>Krishnendu</strong><br>Security &amp; delivery</td>
-      <td>Worked on request checks, rate limiting and anti-spoofing middleware, tested the application and configured Vercel deployments.</td>
-    </tr>
-  </tbody>
-</table>
+| Contributor | Contribution |
+| --- | --- |
+| 🐂&nbsp;**Ankita**<br>Machine learning | Designed the model architecture, trained and exported DBSCAN and K-Means models, and integrated inference with FastAPI. |
+| 🦂&nbsp;**Kunal**<br>Backend &amp; data | Built API routes, prepared and validated incoming records, and integrated error logging and utility data. |
+| 📖&nbsp;**Sreemoyee**<br>Interface &amp; cartography | Designed the landing page and workspace, including how readers see clusters, shifts and trends on the map. |
+| 🖊️&nbsp;**Krishnendu**<br>Security &amp; delivery | Worked on request checks, rate limiting and anti-spoofing middleware, tested the application and configured Vercel deployments. |
 
 The current edition runs clustering directly in Python. See [how the algorithms work](METHODS.md#cluster-lab).
 
