@@ -219,3 +219,22 @@
   display: block;
   text-decoration: underline;
 }
+.placeCount {
+  font: bold 12px/25px sans-serif;
+  text-align: center;
+  color: #1c2a38;
+}
+.quickGuide input[type="text"],
+.quickGuide input[aria-label="Street address"] {
+  width: 100%;
+  margin: 8px 0;
+  padding: 9px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 8px;
+}
+article:fullscreen {
+  height: 100vh;
+  width: 100vw;
+  background: var(--wash);
+}

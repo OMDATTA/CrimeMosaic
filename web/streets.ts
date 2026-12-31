@@ -4,6 +4,10 @@ import type { Geometry } from "geojson";
 import type { Row } from "./Locator";
 let template = "";
 const tiles = new Map<string, Row[]>();
+const buildings = new Map<string, Geometry[]>();
+export function footprints(rows: Row[]) {
+  return buildings.get([...tiles].find(([, v]) => v === rows)?.[0] || "") || [];
+}
 export async function streetsAt(
   lat: number,
   lng: number,
@@ -85,10 +89,23 @@ export async function streetsAt(
       geometry,
     });
   }
+  if (!places && layers.building) {
+    const layer = layers.building,
+      shapes: Geometry[] = [];
+    for (let i = 0; i < Math.min(3000, layer.length); i++) {
+      const f = layer.feature(i);
+      if (f.type === 3) shapes.push(f.toGeoJSON(x, y, z).geometry);
+    }
+    buildings.set(key, shapes);
+  }
   const rows = Array.from(names.values()).sort((a, b) =>
     a.name.localeCompare(b.name),
   );
-  if (tiles.size >= 12) tiles.delete(tiles.keys().next().value!);
+  if (tiles.size >= 12) {
+    const oldest = tiles.keys().next().value!;
+    tiles.delete(oldest);
+    buildings.delete(oldest);
+  }
   tiles.set(key, rows);
   return rows;
 }

@@ -51,10 +51,12 @@ const readable = (s: string) =>
     .replace("Pocso", "POCSO")
     .replace("Ipc", "IPC");
 export default function India({
+  initial,
   sample,
   busy,
   error,
 }: {
+  initial?: { state: string; district: string };
   sample: (id: City) => void;
   busy: string;
   error: string;
@@ -64,8 +66,8 @@ export default function India({
     [failed, fail] = useState(false),
     [y, year] = useState("2022"),
     [field, choose] = useState(0),
-    [s, state] = useState(""),
-    [district, pick] = useState(""),
+    [s, state] = useState(initial?.state || ""),
+    [district, pick] = useState(initial?.district || ""),
     [filter, search] = useState("");
   useEffect(() => {
     archive<IndiaData>("india")

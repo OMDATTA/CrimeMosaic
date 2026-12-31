@@ -66,6 +66,7 @@ export default function AtlasMap({
   const [tiles, setTiles] = useState(true),
     [outline, setOutline] = useState(true),
     [failed, setFailed] = useState(false);
+  const [band, chooseBand] = useState(-1);
   const [gps, setGps] = useState(false),
     [notice, setNotice] = useState(""),
     [layers, setLayers] = useState(false),
@@ -73,6 +74,7 @@ export default function AtlasMap({
     [preferred, setStyle] = useState<"areas" | "circles" | "grid" | "heat">(
       "areas",
     );
+  useEffect(() => chooseBand(-1), [mode, preferred, points, report]);
   const heatOK =
     mode === "Atlas" &&
     points.length > 0 &&
@@ -373,7 +375,9 @@ export default function AtlasMap({
         }).addTo(layer);
       }
     }
-    const byCount = [...items].sort((a, b) => a.count - b.count);
+    const byCount = items
+      .filter((p) => band === -1 || shade(p.count) === colors[band])
+      .sort((a, b) => a.count - b.count);
     for (const p of byCount) {
       if (
         style === "areas" &&
@@ -480,6 +484,7 @@ export default function AtlasMap({
       layer.remove();
     };
   }, [
+    band,
     points,
     previous,
     mode,
@@ -673,6 +678,21 @@ export default function AtlasMap({
       </div>
       <div className="tools">
         <button
+          aria-label="Toggle full screen"
+          title="Full screen"
+          onClick={() => {
+            const a = el.current?.closest("article");
+            if (document.fullscreenElement) document.exitFullscreen();
+            else if (a?.requestFullscreen)
+              a.requestFullscreen().catch(() =>
+                setNotice("Full screen unavailable"),
+              );
+            else setNotice("Full screen unavailable");
+          }}
+        >
+          ⛶
+        </button>
+        <button
           title="Follow my live location"
           aria-label="Follow my live location"
           aria-pressed={gps}
@@ -760,10 +780,16 @@ export default function AtlasMap({
                 <span>{report.zones.length} zones · numbered centres</span>
               ) : (
                 classes.map((v, i) => (
-                  <span key={v}>
+                  <button
+                    key={v}
+                    className="band"
+                    aria-pressed={band === i}
+                    title="Toggle report count range"
+                    onClick={() => chooseBand(band === i ? -1 : i)}
+                  >
                     <i style={{ background: colors[i] }} />
                     {v}
-                  </span>
+                  </button>
                 ))
               )}
             </div>

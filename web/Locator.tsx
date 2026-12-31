@@ -8,7 +8,7 @@ import type { Geometry } from "geojson";
 import { cities, City, hasOutlines, save } from "./data";
 import { districtCities, DistrictCity } from "./Districts";
 import { Context, countriesInfo } from "./Context";
-import { streetsAt } from "./streets";
+import { streetsAt, footprints } from "./streets";
 import "./navigator.css";
 export type Row = {
   name: string;
@@ -213,6 +213,9 @@ export function Navigator({
     [retry, again] = useState(0),
     [selected, pick] = useState<Row>(),
     [tileError, warn] = useState(false);
+  const [buildings, outline] = useState(false);
+  const [nearby, describe] = useState("");
+  const [address, lookup] = useState("");
   const [liveTiles, switchTiles] = useState(false);
   const [at, center] = useState<[number, number]>([
     area?.lat ?? city?.lat ?? country.center[1],
@@ -222,6 +225,22 @@ export function Navigator({
     box = useRef<HTMLDivElement>(null);
   const current = area || city || region;
   const id = city?.id || "";
+  const [matched, match] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (city && region && !area && country.code === "356")
+      read<{ rows: string[][] }>("data/india")
+        .then((d) => {
+          if (active)
+            match(
+              d.rows.some((r) => r[1] === region.name && r[2] === city.name),
+            );
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [city, region, country, area]);
   const report = cityReports[id];
   const parent = area
     ? { country, region, city }
@@ -269,6 +288,72 @@ export function Navigator({
       ctrl.abort();
     };
   }, [at, retry]);
+  function locate() {
+    const m = map.current;
+    if (!m || !rows?.length) return;
+    const c = m.getCenter();
+    let nearest: Row | undefined,
+      best = Infinity;
+    for (const row of rows) {
+      let distance = m.distance(c, row);
+      if (
+        row.geometry?.type === "LineString" ||
+        row.geometry?.type === "MultiLineString"
+      ) {
+        const lines =
+          row.geometry.type === "LineString"
+            ? [row.geometry.coordinates]
+            : row.geometry.coordinates;
+        for (const line of lines)
+          for (let i = 1; i < line.length; i++) {
+            const a = line[i - 1],
+              b = line[i];
+            const pt = L.LineUtil.closestPointOnSegment(
+              m.latLngToLayerPoint(c),
+              m.latLngToLayerPoint([a[1], a[0]]),
+              m.latLngToLayerPoint([b[1], b[0]]),
+            );
+            distance = Math.min(
+              distance,
+              m.distance(c, m.layerPointToLatLng(pt)),
+            );
+          }
+      }
+      if (distance < best) {
+        nearest = row;
+        best = distance;
+      }
+    }
+    if (nearest) {
+      describe(
+        nearest.name +
+          " · approximately " +
+          Math.round(best).toLocaleString() +
+          " m from map centre",
+      );
+      if (area) {
+        search("");
+        pick(nearest);
+      }
+    }
+  }
+  useEffect(() => {
+    describe("");
+    outline(false);
+  }, [rows]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !rows || !buildings) return;
+    const layer = L.layerGroup().addTo(m);
+    for (const shape of footprints(rows))
+      L.geoJSON(shape, {
+        interactive: false,
+        style: { color: "#9c7846", weight: 0.7, fillOpacity: 0.12 },
+      }).addTo(layer);
+    return () => {
+      layer.remove();
+    };
+  }, [rows, buildings, dark]);
   function choose(p: Row) {
     if (area) {
       pick(p);
@@ -410,13 +495,13 @@ export function Navigator({
     const pins = L.layerGroup().addTo(layer);
     function render() {
       pins.clearLayers();
-      const taken = new Set<string>();
+      const buckets = new Map<string, Row[]>();
       for (const p of marks) {
         const xy = m.latLngToContainerPoint([p.lat, p.lng]);
         if (!m.getBounds().contains([p.lat, p.lng])) continue;
         const cell = marks.length > 70 ? 52 : 34;
         const key = Math.round(xy.x / cell) + ":" + Math.round(xy.y / cell);
-        if (taken.has(key) && !p.id) continue;
+
         if (
           city &&
           districts.isValid() &&
@@ -425,7 +510,33 @@ export function Navigator({
           m.getZoom() < 13
         )
           continue;
-        taken.add(key);
+        const bucketKey = p.id ? "city:" + p.id : key;
+        const list = buckets.get(bucketKey) || [];
+        list.push(p);
+        buckets.set(bucketKey, list);
+      }
+      for (const group of buckets.values()) {
+        const p = group[0];
+        if (group.length > 1 && m.getZoom() < 18) {
+          const label = group.length + " places · zoom in";
+          L.marker([p.lat, p.lng], {
+            icon: L.divIcon({
+              className: "orangeSpot placeCount",
+              html: String(group.length),
+              iconSize: [29, 29],
+            }),
+            title: label,
+            alt: label,
+          })
+            .on("click", () =>
+              m.flyTo([p.lat, p.lng], Math.min(18, m.getZoom() + 2), {
+                duration: 0.45,
+                animate: !matchMedia("(prefers-reduced-motion:reduce)").matches,
+              }),
+            )
+            .addTo(pins);
+          continue;
+        }
         const l = document.createElement("span");
         l.textContent = p.name;
         L.marker([p.lat, p.lng], { icon: pin(), title: p.name, alt: p.name })
@@ -499,7 +610,7 @@ export function Navigator({
               : "World"}
           </button>
           <h1>{current?.name || country.name}</h1>
-          {!city && country.code === "356" && (
+          {(!city || matched) && !area && country.code === "356" && (
             <button className="primary full" onClick={india}>
               Annual district reports · 2017–22
             </button>
@@ -582,6 +693,93 @@ export function Navigator({
               <Context id={country.code} />
             </details>
           )}
+          <details className="quickGuide">
+            <summary>Map tools &amp; address search</summary>
+            <button
+              onClick={() => {
+                const el = box.current?.closest("article");
+                if (el?.requestFullscreen)
+                  el.requestFullscreen().catch(() =>
+                    describe("Full screen unavailable."),
+                  );
+                else describe("Full screen unavailable.");
+              }}
+            >
+              Full screen
+            </button>
+            {rows?.length ? (
+              <button onClick={locate}>
+                Nearest listed {area ? "street" : "place"} to centre
+              </button>
+            ) : null}
+            {nearby && <p role="status">{nearby}</p>}
+            {area && rows && footprints(rows).length > 0 && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={buildings}
+                  onChange={(e) => outline(e.target.checked)}
+                />{" "}
+                Building outlines
+              </label>
+            )}
+            <input
+              aria-label="Street address"
+              placeholder="House number and street"
+              value={address}
+              onChange={(e) => lookup(e.target.value)}
+              maxLength={150}
+            />
+            <a
+              href={
+                "https://www.google.com/maps/search/?api=1&query=" +
+                encodeURIComponent(
+                  [
+                    address || selected?.name,
+                    area?.name,
+                    city?.name,
+                    region?.name,
+                    country.name,
+                  ]
+                    .filter(Boolean)
+                    .join(", "),
+                )
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              Search Google Maps ↗
+            </a>
+            <div className="line">
+              {["satellite", "terrain"].map((layer) => (
+                <button
+                  key={layer}
+                  onClick={() => {
+                    const m = map.current!,
+                      p = m.getCenter().wrap();
+                    window.open(
+                      "https://www.google.com/maps/@?api=1&map_action=map&center=" +
+                        p.lat +
+                        "," +
+                        p.lng +
+                        "&zoom=" +
+                        Math.round(m.getZoom()) +
+                        "&basemap=" +
+                        layer,
+                      "_blank",
+                      "noopener,noreferrer",
+                    );
+                  }}
+                >
+                  {layer} ↗
+                </button>
+              ))}
+            </div>
+            <small>
+              External links share the search or map centre with Google. Nearest
+              matches use loaded features only.
+            </small>
+          </details>
           <div className="routeSearch">
             <div className="line">
               <h2>{heading}</h2>

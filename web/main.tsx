@@ -1,3 +1,5 @@
+import { Workspace } from "./Workspace";
+import { Research } from "./Research";
 import { Navigator, Journey } from "./Locator";
 import { Communities, History, Quality, Pair } from "./Insights";
 import { Districts, DistrictCity } from "./Districts";
@@ -271,6 +273,22 @@ function App() {
             v = q.get("category");
           if (m && d.rows.some((r) => r[0] === m)) setMonth(m);
           if (v && d.rows.some((r) => r[3] === v)) setCat(v);
+          const tab = q.get("mode"),
+            prior = q.get("prior");
+          if (tab && modes.includes(tab as (typeof modes)[number]))
+            setMode(tab);
+          if (prior && prior !== m && d.rows.some((r) => r[0] === prior))
+            setPrior(prior);
+          for (const [name, low, hi, fn] of [
+            ["floor", 5, 100, setFloor],
+            ["min", 2, 15, setMin],
+            ["radius", 200, 5000, setRadius],
+            ["k", 2, 12, setK],
+            ["match", 100, 20000, setMatch],
+          ] as const) {
+            const n = Number(q.get(name));
+            if (Number.isInteger(n) && n >= low && n <= hi) fn(n);
+          }
         }
       }
     } catch {
@@ -502,7 +520,18 @@ function App() {
     src?.origin === "Archive" && src.city
       ? location.origin +
         "/workspace?" +
-        new URLSearchParams({ city: src.city, month, category: cat })
+        new URLSearchParams({
+          city: src.city,
+          month,
+          category: cat,
+          mode,
+          prior,
+          floor: String(floor),
+          min: String(min),
+          radius: String(radius),
+          k: String(k),
+          match: String(matchDistance),
+        })
       : "";
   const canRun =
     points.length >= 2 && points.length <= 1200 && prevPoints.length <= 1200;
@@ -635,7 +664,16 @@ function App() {
           upload={() => open("Data sources")}
         />
       ) : screen === "india" ? (
-        <India sample={sample} busy={busy} error={err} />
+        <India
+          initial={
+            route?.country.code === "356" && route.region && route.city
+              ? { state: route.region.name, district: route.city.name }
+              : undefined
+          }
+          sample={sample}
+          busy={busy}
+          error={err}
+        />
       ) : (
         <main className={collapsed ? "compact" : ""}>
           <aside>
@@ -655,6 +693,7 @@ function App() {
               </button>
               {src && (
                 <>
+                  <Workspace url={archiveLink} />
                   <div className="filters">
                     {current}
                     <select
@@ -931,6 +970,19 @@ function App() {
                   {mode === "Cluster lab" && (
                     <section>
                       <h2>Spatial clustering</h2>
+                      <Research
+                        city={src.city}
+                        now={points}
+                        past={prevPoints}
+                        period={month}
+                        previous={previous}
+                        radius={radius}
+                        minimum={min}
+                        k={k}
+                        floor={floor}
+                        category={cat}
+                        name={src.name}
+                      />
                       {profile && (
                         <div className="fit">
                           <small>DBSCAN / {c?.name} · All categories</small>

@@ -1,0 +1,5 @@
+-r requirements-data.txt
+xgboost-cpu==3.0.4
+hdbscan==0.8.44
+pandas==2.2.3
+numpy==2.3.5
