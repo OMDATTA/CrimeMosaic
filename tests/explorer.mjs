@@ -12,36 +12,60 @@ try {
   await p.route("https://*.basemaps.cartocdn.com/**", (r) => r.abort());
   const base = "http://127.0.0.1:8000";
   await p.goto(base);
-  const search = p.getByLabel("Find a country or archive");
-  for (const name of [
-    "Seville",
-    "Madrid",
-    "Paris",
-    "Berlin",
-    "Frankfurt",
-    "Heidelburg",
-    "Osaka",
-    "Tokyo",
-    "Seoul",
-    "Barcelona",
-    "Washington DC",
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  assert.equal(
+    await p.getByText(/Explore neighbourhoods|Explore district maps/).count(),
+    0,
+  );
+  const place = async (n) =>
+    p.locator(".placeList").getByText(n, { exact: true }).first().click();
+  for (const [nation, region, name] of [
+    ["Spain", "Andalusia", "Seville"],
+    ["Spain", "Madrid", "Madrid"],
+    ["France", "Île-de-France", "Paris"],
+    ["Germany", "State of Berlin", "Berlin"],
+    ["Germany", "Hesse", "Frankfurt"],
+    ["Germany", "Baden-Wurttemberg", "Heidelberg"],
+    ["Japan", "Osaka", "Osaka"],
+    ["Japan", "Tokyo", "Tokyo"],
+    ["South Korea", "", "Seoul"],
+    ["Spain", "Catalonia", "Barcelona"],
+    ["United States", "District of Columbia", "Washington DC"],
   ]) {
     console.log(name);
-    await search.fill(name);
-    await search.press("Enter");
-    await p.locator(".placeRows button").first().click();
-    await p.getByText("Fit results", { exact: true }).waitFor();
+    await p.locator(".countryList").getByText(nation, { exact: true }).click();
+    if (region) await place(region);
+    await place(name);
+    await p.locator(".placeList button").first().waitFor();
+    await p.locator(".routeMap .orangeSpot").first().waitFor();
+    if (
+      ["Seville", "Barcelona", "Osaka", "Frankfurt", "Heidelberg"].includes(
+        name,
+      )
+    ) {
+      assert.match(await p.locator(".citySummary").innerText(), /in 2024/);
+    }
     if (name === "Barcelona") {
       await p.setViewportSize({ width: 390, height: 844 });
-      await p.getByLabel("Filter localities").fill("gotic");
-      await p.locator(".placeRows button").first().waitFor();
-      if (process.env.PREVIEW) await p.screenshot({ path: "/tmp/local.png" });
+      await p.getByLabel("Filter places").fill("gotic");
+      await place("Barri Gòtic");
+      await p.getByText("Roads & lanes", { exact: true }).waitFor();
+      await p.getByText(/Map data unavailable/).waitFor();
+      await p.getByText(/Show saved streets/).click();
+      await p.locator(".placeRow").first().click();
+      await p.locator(".roadChoice").waitFor();
+      assert.equal(
+        await p.evaluate(() => document.documentElement.scrollWidth),
+        390,
+      );
+      await p.locator(".trail").getByText("Barcelona").click();
       await p.setViewportSize({ width: 1280, height: 800 });
     }
     if (name !== "Washington DC")
-      await p.locator("dialog.locator").getByText("Close ×").click();
+      await p.locator("nav").getByText("Globe").click();
   }
-  await p.getByText(/Open Washington DC district reports/).click();
+  await p.getByText("View reported counts", { exact: true }).click();
   await p.locator(".districtRow").nth(45).waitFor();
   await p.goto(base + "/workspace?city=chi&month=2024-05");
   await p.locator(".metric strong").getByText("22,206").waitFor();
@@ -78,13 +102,11 @@ try {
     lat: 41.001 + Math.floor(i / 1000) * 0.01,
     lng: -87.001 + (i % 1000) * 0.013,
   }));
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "cap.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(rows)),
-    });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "cap.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(rows)),
+  });
   await p
     .getByText(/Too many groups/)
     .first()

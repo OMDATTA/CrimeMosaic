@@ -1,3 +1,4 @@
+import { Navigator, Journey } from "./Locator";
 import { Communities, History, Quality, Pair } from "./Insights";
 import { Districts, DistrictCity } from "./Districts";
 import { cityPeriod } from "./data";
@@ -80,12 +81,19 @@ function App() {
     [metres, setMetres] = useState(0),
     [matchDistance, setMatch] = useState(3200);
   const [districtCity, openDistrict] = useState<DistrictCity>("paris");
-  const [screen, view] = useState<"world" | "atlas" | "india" | "districts">(
-    location.pathname === "/workspace" ? "atlas" : "world",
-  );
+  const [route, setRoute] = useState<Journey>();
+  function navigate(path: Journey) {
+    invalidate();
+    setRoute(path);
+    view("places");
+  }
+  const [screen, view] = useState<
+    "world" | "places" | "atlas" | "india" | "districts"
+  >(location.pathname === "/workspace" ? "atlas" : "world");
   function travel(next: "world" | "atlas" | "india") {
     invalidate();
     setModal("");
+    if (next === "world") setRoute(undefined);
     view(next);
   }
 
@@ -531,9 +539,9 @@ function App() {
             <Globe2 />
             Globe
           </button>
-          {screen === "districts" && (
-            <button aria-pressed="true" disabled>
-              Districts
+          {route && screen !== "places" && screen !== "world" && (
+            <button onClick={() => navigate(route)}>
+              ← {route.city?.name || route.region?.name || route.country.name}
             </button>
           )}
           {screen === "india" && (
@@ -588,23 +596,41 @@ function App() {
           </button>
         </div>
       </header>
-      {screen === "districts" ? (
+      {screen === "places" && route ? (
+        <Navigator
+          key={JSON.stringify([
+            route.country.code,
+            route.region?.name,
+            route.city?.name,
+            route.area?.name,
+            route.area?.lat,
+            route.area?.lng,
+          ])}
+          route={route}
+          change={navigate}
+          exit={() => travel("world")}
+          dark={dark}
+          busy={busy}
+          error={err}
+          india={() => travel("india")}
+          openStats={(id) => {
+            openDistrict(id);
+            view("districts");
+          }}
+          openArchive={(id) => sample(id)}
+        />
+      ) : screen === "districts" ? (
         <Districts
           city={districtCity}
           key={districtCity}
           go={openDistrict}
           dark={dark}
-          back={() => travel("world")}
+          back={() => (route ? navigate(route) : travel("world"))}
         />
       ) : screen === "world" ? (
         <Globe
-          openDistrict={(id) => {
-            openDistrict(id);
-            view("districts");
-          }}
+          enter={(country) => navigate({ country })}
           dark={dark}
-          select={(id) => (id === "india" ? travel("india") : sample(id))}
-          busy={busy}
           error={err}
           upload={() => open("Data sources")}
         />

@@ -312,22 +312,11 @@ function Explorer({
         <div className="scroll" ref={panel}>
           <div className="line">
             <button className="text" onClick={back}>
-              <ArrowLeft /> Globe
+              <ArrowLeft /> Back to city
             </button>
             <small>{c.country}</small>
           </div>
-          <select
-            aria-label="District city"
-            className="cityChoice"
-            value={city}
-            onChange={(e) => go(e.target.value as DistrictCity)}
-          >
-            {Object.entries(districtCities).map(([id, v]) => (
-              <option key={id} value={id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
+          <h1>{c.name}</h1>
           <div className="districtFilters">
             <select
               aria-label="District measure"

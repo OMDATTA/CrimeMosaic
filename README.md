@@ -2,12 +2,13 @@
 
 <p align="center"><a href="#meet-kaskr">Meet KASKr</a> · <a href="#field-guide">Field guide</a> · <a href="#large-files">Bring your own data</a> · <a href="#run-locally">Run locally</a> · <a href="METHODS.md">Methods</a></p>
 
-**Where do reports concentrate, and how much of that pattern comes from the way we draw the map?** Turn the globe to Chicago, change the month and compare two ways of grouping the same records. In India, follow a category from a state total down to a registration circle.
+**Where do reports concentrate, and how much of that pattern comes from the way we draw the map?** Open United States → Illinois → Chicago → View incident map, change the month and compare two ways of grouping the same records. In India, follow a category from a state total down to a registration circle.
 
 ## Explore the atlas
 
-- **City guides** — Search for Barcelona, Seville, Frankfurt, Heidelberg, Osaka or Washington DC. Select a name or pin to zoom. The directory also covers Madrid, Paris, Lyon, Marseille, Berlin, Tokyo and Seoul. City guides show named places. Eight link to separate district statistics.
-- **Country drill-down** — Select a country and choose **Browse local places**. Search the available GeoNames sample and export matching points as GeoJSON. Some places have limited coverage.
+- **Start with a country.** Select an orange pin, map outline or list entry. Larger countries open states or regions first. Smaller countries generally open cities directly. Use the breadcrumb to return to a previous level.
+- **Follow a street.** Try Spain → Catalonia → Barcelona → Barri Gòtic. Select a road to highlight its mapped segment, or pan and choose **Search this area**. Each of the 30 featured cities includes saved central streets. Live coverage varies.
+- **Read the figures.** City totals for Barcelona, Seville, Frankfurt, Heidelberg and Osaka link to their sources. Road names and location pins carry no incident estimates.
 - **Washington DC** — Open the district report for 46 planning clusters. The 2024 layer includes 30,209 assigned incidents.
 - **Chicago** — Open **25 years of reports & backtests** for citywide totals from 2001 to 2025. Open **Chicago community archives** for public annual totals across 77 community areas. Use **Compare → Compare linked maps** for two archived periods on a shared scale.
 - **Dataset quality & totals** — Review exclusions and duplicate counts and download a JSON summary. The archive permalink preserves city, period and category.
@@ -29,11 +30,11 @@ The current edition runs clustering directly in Python. See [how the algorithms 
 
 ## Field guide
 
-Open **Globe → Explore district maps** to see 198 areas across Paris, Lyon, Marseille, Berlin, Madrid, Tokyo, Seoul and Washington DC. Try Tokyo, select Shinjuku and change the year or offence category. Search the local breakdown or export the district layer as GeoJSON. Berlin also includes smaller reporting areas.
+Use **View reported counts** from a supported city to explore 198 areas across Paris, Lyon, Marseille, Berlin, Madrid, Tokyo, Seoul and Washington DC. Try Japan → Tokyo → Tokyo → View reported counts, select Shinjuku and change the year or offence category. Search the local breakdown or export the district layer as GeoJSON. Berlin also includes smaller reporting areas.
 
 The [district guide](METHODS.md#district-maps) lists coverage and sources. Madrid shows municipal police activity for seven months in 2024. Grey areas have no published figure for that selection.
 
-**Start in Bengaluru.** Select India on the globe, then Bengaluru. The 2023 heatmap groups FIR records in roughly 334 × 325 metre cells. Choose **Areas** to explore the ward map, search a ward by name or number, and select a row to inspect its busiest displayed cell. The 2017–22 district atlas remains a separate dataset.
+**Start in Bengaluru.** Select India → Karnataka → Bengaluru → View incident map. The 2023 heatmap groups FIR records in roughly 334 × 325 metre cells. Choose **Areas** to explore the ward map, search a ward by name or number, and select a row to inspect its busiest displayed cell. The 2017–22 district atlas remains a separate dataset.
 
 **Try Austin in Chicago.** Open Chicago in June 2024, then choose Austin from the neighbourhood list. The map zooms to its busiest displayed grid cell. The panel separates that cell’s count from the wider area total. **Export → GeoJSON** saves the grid footprints with their area names.
 
@@ -48,7 +49,7 @@ The [district guide](METHODS.md#district-maps) lists coverage and sources. Madri
 | New York City and Los Angeles | May–Jun 2024 | Compare neighbourhood totals and inspect grid cells. |
 | Birmingham, Cardiff, Leeds and Bristol | May–Jun 2024 | Explore approximate locations within one mile of each search centre. |
 
-The 17 city archives cover **373,986 geolocated rows**. India’s **5,920 rows** contain annual counts across 25 categories and 36 states and union territories. The globe supports worldwide navigation. Places without a connected archive show a coverage notice.
+The 17 city archives cover **373,986 geolocated rows**. India’s **5,920 rows** contain annual counts across 25 categories and 36 states and union territories. The globe supports worldwide navigation. The directory includes 40,298 city and town entries. Report controls appear where a dataset is available.
 
 Choose a country to explore its national homicide rate over time. Japan, South Korea, Germany, Spain and France include linked local reporting. Canada and Argentina also have provincial maps and regional time series. National and regional totals never generate point locations.
 

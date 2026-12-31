@@ -1,0 +1,221 @@
+.journey {
+  grid-template-columns: clamp(330px, 29vw, 435px) 1fr;
+  animation: mapIn 0.36s ease-out;
+}
+@keyframes mapIn {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.journey h1 {
+  font-size: clamp(24px, 2.1vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.8px;
+  margin: 5px 0 15px;
+}
+.trail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 13px 20px;
+  background: var(--wash);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.trail button,
+.returnPlace {
+  color: var(--teal);
+  padding: 4px;
+  justify-content: start;
+}
+.trail button:after {
+  content: "›";
+  color: var(--muted);
+  margin-left: 2px;
+}
+.national {
+  margin-top: 12px;
+}
+.national summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 600;
+}
+.routeSearch {
+  background: var(--paper);
+  padding: 16px 0 10px;
+  position: sticky;
+  top: -1px;
+  z-index: 1;
+}
+.routeSearch label {
+  position: relative;
+  display: block;
+}
+.routeSearch svg {
+  position: absolute;
+  left: 12px;
+  top: 14px;
+  color: var(--muted);
+}
+.routeSearch input {
+  padding-left: 36px;
+  width: 100%;
+  height: 43px;
+}
+.placeRow {
+  width: 100%;
+  justify-content: start;
+  gap: 10px;
+  text-align: left;
+  padding: 12px 4px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.placeRow i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: #f68121;
+  border-radius: 50%;
+}
+.placeRow span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.placeRow[aria-pressed="true"] {
+  background: var(--active);
+}
+.placeRow small {
+  font-size: 10px;
+}
+.routeMap {
+  position: absolute;
+  inset: 0;
+  background: var(--wash);
+}
+.orangeSpot {
+  background: #ff811a;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px #fa831f42,
+    0 2px 6px #43270762;
+}
+.orangeSpot.chosen {
+  background: #ef6500;
+  box-shadow: 0 0 0 7px #fa831f55;
+}
+.placeLabel {
+  color: #182e43;
+  font:
+    600 12px "IBM Plex Sans",
+    sans-serif;
+}
+.here,
+.offlineTiles {
+  position: absolute;
+  z-index: 650;
+  top: 16px;
+  left: 15px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  padding: 10px 14px;
+}
+.offlineTiles {
+  top: auto;
+  bottom: 36px;
+  padding: 5px;
+  font-size: 11px;
+}
+.roadChoice {
+  padding: 8px;
+  background: var(--active);
+}
+@media (max-width: 759px) {
+  .journey aside {
+    height: 54%;
+  }
+  .journey .scroll {
+    padding-top: 7px;
+  }
+  .journey h1 {
+    font-size: 21px;
+    margin: 2px 0 8px;
+  }
+  .journey .trail {
+    padding: 6px 12px;
+    max-height: 76px;
+    overflow: auto;
+  }
+  .journey .routeSearch {
+    padding: 6px 0;
+  }
+  .journey p {
+    font-size: 13px;
+    margin: 5px 0;
+  }
+  .journey .placeRow {
+    padding: 10px 3px;
+  }
+  .routeMap .leaflet-control-attribution {
+    font-size: 9px;
+    max-width: 74vw;
+  }
+  .here {
+    font-size: 13px;
+    top: 8px;
+    left: 8px;
+  }
+  .journey .national {
+    margin-top: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey {
+    animation: none;
+  }
+}
+.routeSearch input {
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.routeSearch .line {
+  margin-bottom: 9px;
+}
+.centralLink {
+  color: var(--teal);
+  padding: 6px 0;
+}
+.journey .routeMap {
+  background: linear-gradient(150deg, var(--wash), var(--active));
+}
+.trail button:last-child:after {
+  content: none;
+}
+.journey .placeRow:hover i {
+  box-shadow: 0 0 0 4px #fa831f30;
+}
+.citySummary {
+  background: var(--wash);
+  border-left: 3px solid #f97316;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.citySummary strong {
+  display: block;
+  font-size: 17px;
+}
+.citySummary a {
+  color: var(--teal);
+  display: block;
+  text-decoration: underline;
+}

@@ -828,102 +828,50 @@
     73px 81px,
     131px 117px;
 }
-.tags .placeTag {
-  color: #aff8f1;
-  border-color: #64cecf9c;
-}
-.pinMenu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 8px 0;
-}
-.pinMenu button,
-.localOpen {
-  color: var(--teal);
-  background: var(--active);
-  font-size: 14px;
-}
-dialog.locator[open] {
-  display: grid;
-  grid-template-columns: minmax(300px, 32%) 1fr;
-  width: min(1120px, 96vw);
-  height: min(740px, 92dvh);
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  overflow: hidden;
-  background: var(--paper);
-  color: var(--ink);
-}
-.locator section,
-.placePanel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-}
-.locator section {
-  padding: 18px;
-  gap: 10px;
-  overflow: auto;
-}
-.locator h2,
-.locator p {
-  margin: 0;
-}
-.locator h2 {
-  font-size: 24px;
-}
-.locator input {
-  width: 100%;
-}
-.placeRows {
-  flex: 1;
-  min-height: 80px;
-  overflow: auto;
-}
-.placeRows button {
-  width: 100%;
-  justify-content: space-between;
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-}
-.placeRows button[aria-pressed="true"] {
-  background: var(--active);
-  color: var(--teal);
-}
-.placeMap {
-  flex: 1;
-  min-height: 0;
-  background: var(--wash);
-}
-.placeCaption {
-  padding: 10px;
+
+.worldHead {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 22px 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.world .countryList {
+  margin: 0;
   gap: 6px;
-  font-size: 14px;
 }
-.locator a {
-  color: var(--teal);
+.world .countryList button {
+  padding: 7px 9px;
 }
-@media (max-width: 740px) {
-  dialog.locator[open] {
-    grid-template-columns: 1fr;
-    grid-template-rows: 54% 46%;
-    height: 96dvh;
+.world .countryList button:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff801c;
+}
+.worldIndex button {
+  justify-content: space-between;
+  width: 100%;
+  padding: 11px 4px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.worldIndex svg {
+  color: var(--muted);
+}
+.tags button {
+  border-color: #f6984b90;
+  background: #091f32ed;
+  color: #ffebd3;
+}
+@media (max-width: 759px) {
+  .worldHead {
+    margin: 12px 0 6px;
   }
-  .locator section {
-    padding: 10px;
-    gap: 4px;
-  }
-  .locator p,
-  .locator .line {
-    font-size: 12px;
-  }
-  .locator h2 {
-    font-size: 18px;
+  .world .countryList button {
+    padding: 5px 7px;
   }
 }

@@ -1,7 +1,5 @@
-import { Locator, pins } from "./Locator";
-import { districtCities, DistrictCity } from "./Districts";
-import { countriesInfo, Context } from "./Context";
-import { cityPeriod } from "./data";
+import { countriesInfo } from "./Context";
+import { Country, fold } from "./Locator";
 import { useEffect, useRef, useState } from "react";
 import {
   geoOrthographic,
@@ -22,9 +20,7 @@ import {
   RotateCcw,
   Upload,
   Search,
-  Globe2,
 } from "lucide-react";
-import { cities, City } from "./data";
 function geography(raw: unknown) {
   const map = raw as Topology<{
     countries: GeometryCollection<{ name: string }>;
@@ -44,38 +40,9 @@ const detailed = fetch(dataUrl)
   .catch(() => {});
 const grid = geoGraticule10();
 const sphere = { type: "Sphere" } as const;
-const regions = {
-  ...cities,
-  india: { name: "India", country: "India", lat: 22.4, lng: 79 },
-};
-type Region = keyof typeof regions;
-const archives: Region[] = [
-  "india",
-  "blr",
-  "lon",
-  "mtl",
-  "chi",
-  "sf",
-  "ba",
-  "ny",
-  "la",
-  "bir",
-  "lee",
-  "bri",
-  "car",
-  "mys",
-  "hub",
-  "mng",
-  "bel",
-  "kal",
-];
-const iso: Record<string, Region[]> = {
-  "356": ["india", "blr", "mys", "hub", "bel", "kal", "mng"],
-  "826": ["lon", "bir", "lee", "bri", "car"],
-  "124": ["mtl"],
-  "840": ["chi", "sf", "ny", "la"],
-  "032": ["ba"],
-};
+const pins: Country[] = Object.entries(countriesInfo).map(
+  ([code, [name, _, lat, lng]]) => ({ code, name, center: [lng, lat] }),
+);
 const countryList = () =>
   high.countries
     .map((f) => ({
@@ -89,93 +56,92 @@ const countryList = () =>
       code: String(f.id),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
-function norm(s: string) {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-const places = archives.map((id) => ({
-  name: regions[id].name,
-  center: [regions[id].lng, regions[id].lat] as [number, number],
-  code: id,
-}));
 export default function Globe({
-  openDistrict,
-  select,
-  busy,
-  error,
+  enter,
   upload,
   dark,
+  error,
 }: {
-  openDistrict: (id: DistrictCity) => void;
-  select: (id: Region) => void;
-  busy: string;
-  error: string;
+  enter: (p: Country) => void;
   upload: () => void;
   dark: boolean;
+  error: string;
 }) {
-  const [loc, locate] = useState<{
-    name: string;
-    code: string;
-    center: [number, number];
-  }>();
+  const timer = useRef<number | undefined>(undefined);
+  const activate = useRef<(v: Country) => void>(() => {});
   const ref = useRef<HTMLCanvasElement>(null),
     labels = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState(""),
-    [country, setCountry] = useState(""),
     [search, setSearch] = useState(false);
-  const [focus, setFocus] = useState<Region | null>(null);
   const controls = useRef({
     move: (x: number, y: number, z: number) => {},
     zoom: (factor: number) => {},
   });
   const [countries, update] = useState(countryList);
   const aliases: Record<string, string> = {
-    "356": "Karnataka Bangalore Delhi",
-    "840": "USA California Illinois",
-    "826": "UK England Wales",
-    "410": "Korea Seoul",
-    "392": "Tokyo",
-    "724": "Barcelona Madrid",
-    "250": "Paris Marseille Lyon",
-    "276": "Berlin",
-    "124": "Toronto Vancouver Ontario Alberta Quebec",
-    "032": "Rosario Santa Fe Mendoza Córdoba",
-    blr: "Bangalore",
-    mys: "Mysore",
-    mng: "Mangalore",
+    "840":
+      "USA Washington DC Chicago New York Los Angeles San Francisco California Illinois",
+    "356": "Bengaluru Kolkata West Bengal Bangalore Karnataka India Delhi",
+    "826": "UK London England Wales Cardiff Birmingham Leeds Bristol",
+    "124": "Quebec Montréal Toronto",
+    "032": "Buenos Aires",
+    "392": "Tokyo Osaka",
+    "410": "Seoul Korea",
+    "724": "Madrid Barcelona Sevilla Seville",
+    "250": "Paris Lyon Marseille",
+    "276": "Frankfurt Berlin Heidelberg Heidelburg",
   };
-  const matches = [
-    ...pins,
-    ...countries,
-    ...places.filter((f) => f.code !== "india"),
-  ]
-    .filter((f) =>
-      norm(
-        f.name +
-          " " +
-          (pins.find((p) => p.code === f.code)?.alias || "") +
-          " " +
-          (aliases[f.code] || ""),
-      ).includes(norm(query.trim())),
+  const matches = countries
+    .filter((c) =>
+      fold(c.name + " " + (aliases[c.code] || "")).includes(fold(query)),
     )
-    .slice(0, 7);
+    .sort(
+      (a, b) =>
+        Number(fold(b.name) === fold(query)) -
+        Number(fold(a.name) === fold(query)),
+    )
+    .slice(0, 9);
   const highlighted = useRef("");
-
-  const active = countries.find((c) => c.name === country);
-  highlighted.current = active?.code || "";
   const [hover, setHover] = useState("");
-  const scroll = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    scroll.current?.scrollTo({ top: 0 });
-  }, [active?.code, focus]);
+  const [opening, setOpening] = useState("");
+  function stop() {
+    clearTimeout(timer.current);
+    setOpening("");
+    highlighted.current = "";
+  }
+  function pick(p: Country) {
+    stop();
+    setSearch(false);
+    setQuery("");
+    setOpening(p.name);
+    highlighted.current = p.code;
+    controls.current.move(...p.center, 1.75);
+    timer.current = window.setTimeout(
+      () => enter(p),
+      matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 460,
+    );
+  }
+  activate.current = pick;
+  function reset() {
+    stop();
+    setQuery("");
+    setSearch(false);
+    controls.current.move(-24, 23, 1);
+  }
+  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     const node = ref.current!,
       ctx = node.getContext("2d")!,
       badges = labels.current!;
     const projection = geoOrthographic(),
       path = geoPath(projection, ctx);
+    let prevX = 0,
+      prevY = 0,
+      last = 0,
+      vx = 0,
+      vy = 0,
+      goal = 1;
+    const reduce = matchMedia("(prefers-reduced-motion:reduce)");
     let w = 0,
       h = 0,
       x = -24,
@@ -191,7 +157,7 @@ export default function Globe({
         cx = w * 0.5,
         cy = h * 0.5;
       if (!r) return;
-      const geo = moving && z < 1.65 ? low : high;
+      const geo = moving ? low : high;
       projection
         .scale(r)
         .translate([cx, cy])
@@ -279,26 +245,10 @@ export default function Globe({
       ctx.lineWidth = 1.2;
       ctx.stroke();
       const used: { x: number; y: number; w: number }[] = [];
-      [...places, ...pins].forEach(({ code: id, name, center: p }, i) => {
-        const local = i >= places.length;
+      pins.forEach(({ code: id, name, center: p }, i) => {
         const tag = badges.children[i] as HTMLElement;
         const [px, py] = projection(p)!;
         tag.hidden = true;
-        if (
-          z < 2.3 &&
-          [
-            "mys",
-            "mng",
-            "hub",
-            "bel",
-            "kal",
-            "lee",
-            "bir",
-            "car",
-            "bri",
-          ].includes(id)
-        )
-          return;
         if (
           geoDistance([x, y], p) > 1.565 ||
           px < 0 ||
@@ -307,15 +257,13 @@ export default function Globe({
           py > h
         )
           return;
-        if (
-          local &&
-          z < 2 &&
-          !["madrid", "berlin", "tokyo", "dc"].includes(id)
-        ) {
+        if (moving) {
           ctx.beginPath();
-          ctx.arc(px, py, 2.6, 0, Math.PI * 2);
-          ctx.fillStyle = "#bcfbf9";
+          ctx.arc(px, py, 4, 0, Math.PI * 2);
+          ctx.fillStyle = "#ff8a24";
           ctx.fill();
+          ctx.strokeStyle = "#fff2d8";
+          ctx.stroke();
           return;
         }
         const left = px < cx - 30,
@@ -340,7 +288,7 @@ export default function Globe({
           tag.style.left = sx + "px";
           tag.style.top = sy + "px";
           tag.style.width = space + "px";
-          ctx.strokeStyle = local ? "#85eeec" : "#f7ce8a";
+          ctx.strokeStyle = "#ffac58";
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(px, py);
@@ -349,8 +297,8 @@ export default function Globe({
           break;
         }
         for (const [radius, color] of [
-          [10, local ? "#5cffff36" : "#ffae5036"],
-          [5, local ? "#27cdcb" : "#ffac53"],
+          [10, "#ff962949"],
+          [5, "#ff811a"],
           [2.6, "#fff8d6"],
         ] as const) {
           ctx.beginPath();
@@ -360,25 +308,29 @@ export default function Globe({
         }
       });
     }
+    let dragFrame = 0;
     function next() {
-      cancelAnimationFrame(anim);
-      anim = requestAnimationFrame(() => draw(true));
       clearTimeout(finish);
-      finish = window.setTimeout(() => draw(), 140);
+      if (!dragFrame)
+        dragFrame = requestAnimationFrame(() => {
+          dragFrame = 0;
+          draw(true);
+        });
+      finish = window.setTimeout(() => draw(), 135);
     }
     function move(lon: number, lat: number, zoom: number) {
       cancelAnimationFrame(anim);
       clearTimeout(finish);
+      zooming = false;
       const a = x,
         b = y,
         c = z,
         t = performance.now(),
-        diff = ((lon - x + 540) % 360) - 180;
+        diff = ((((lon - x + 540) % 360) + 360) % 360) - 180;
+      goal = zoom;
       function frame(now: number) {
-        const f = matchMedia("(prefers-reduced-motion:reduce)").matches
-            ? 1
-            : Math.min(1, (now - t) / 620),
-          v = f * f * (3 - 2 * f);
+        const f = reduce.matches ? 1 : limit((now - t) / 450, 0, 1),
+          v = f * f * f * (f * (f * 6 - 15) + 10);
         x = a + diff * v;
         y = b + (lat - b) * v;
         z = c + (zoom - c) * v;
@@ -387,9 +339,49 @@ export default function Globe({
       }
       anim = requestAnimationFrame(frame);
     }
+    let zooming = false;
     function zoom(n: number) {
-      z = limit(z * n, 0.65, 12);
-      next();
+      goal = limit(goal * n, 0.65, 12);
+      if (zooming) return;
+      cancelAnimationFrame(anim);
+      clearTimeout(finish);
+      zooming = true;
+      let t = performance.now();
+      function tick(now: number) {
+        const f = reduce.matches ? 1 : 1 - Math.exp(-Math.max(1, now - t) / 63);
+        t = now;
+        z += (goal - z) * f;
+        if (Math.abs(goal - z) < 0.003) {
+          z = goal;
+          zooming = false;
+          draw();
+          return;
+        }
+        draw(true);
+        anim = requestAnimationFrame(tick);
+      }
+      anim = requestAnimationFrame(tick);
+    }
+    function coast() {
+      cancelAnimationFrame(anim);
+      clearTimeout(finish);
+      let t = performance.now();
+      function tick(now: number) {
+        const dt = limit(now - t, 1, 36);
+        t = now;
+        const k = Math.exp(-dt / 210);
+        vx *= k;
+        vy *= k;
+        if (reduce.matches || Math.hypot(vx, vy) < 0.002) {
+          draw();
+          return;
+        }
+        x = ((x + vx * dt + 540) % 360) - 180;
+        y = limit(y + vy * dt, -89, 89);
+        draw(true);
+        anim = requestAnimationFrame(tick);
+      }
+      anim = requestAnimationFrame(tick);
     }
     controls.current = { move, zoom };
     function resize() {
@@ -419,6 +411,14 @@ export default function Globe({
     let lastHover = 0;
     node.onpointerleave = () => setHover("");
     node.onpointerdown = (e) => {
+      stop();
+      zooming = false;
+      goal = z;
+      clearTimeout(finish);
+      last = e.timeStamp;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      vx = vy = 0;
       setHover("");
       pointers.set(e.pointerId, [e.clientX, e.clientY]);
       if (pointers.size > 1) {
@@ -456,6 +456,20 @@ export default function Globe({
         return;
       }
       const speed = 145 / Math.min(w, h) / z;
+      const dt = Math.max(5, e.timeStamp - last);
+      vx = limit(
+        vx * 0.45 + (0.55 * (prevX - e.clientX) * speed) / dt,
+        -0.24,
+        0.24,
+      );
+      vy = limit(
+        vy * 0.45 + (0.55 * (e.clientY - prevY) * speed) / dt,
+        -0.18,
+        0.18,
+      );
+      prevX = e.clientX;
+      prevY = e.clientY;
+      last = e.timeStamp;
       x = ((((drag.a - (e.clientX - drag.x) * speed) % 360) + 540) % 360) - 180;
       y = limit(drag.b + (e.clientY - drag.y) * speed, -89, 89);
       next();
@@ -476,43 +490,58 @@ export default function Globe({
             .sort((a, b) => a.d - b.d)[0];
           if (near.d < 7) {
             drag = null;
-            pick(near.pin);
+            activate.current(near.pin);
             return;
           }
           const f = high.countries.find((f) => geoContains(f, point));
-          if (!f) next();
-          setCountry(
-            countriesInfo[String(f?.id)]?.[0] || f?.properties.name || "",
-          );
-          setFocus(null);
-          setSearch(false);
-          setQuery("");
+          if (f)
+            activate.current(
+              countryList().find(
+                (c) =>
+                  c.code === String(f.id) &&
+                  c.name ===
+                    (countriesInfo[String(f.id)]?.[0] || f.properties.name),
+              ) || {
+                name: f.properties.name,
+                code: String(f.id),
+                center: point,
+              },
+            );
+          else next();
         }
-      }
+      } else if (drag && e.timeStamp - last < 95) coast();
       drag = null;
     };
     node.onpointercancel = (e) => {
+      next();
       pointers.delete(e.pointerId);
       drag = null;
     };
     node.onwheel = (e) => {
       e.preventDefault();
-      zoom(e.deltaY > 0 ? 0.88 : 1.13);
+      stop();
+      zoom(
+        Math.exp(-limit(e.deltaY * (e.deltaMode ? 16 : 1), -150, 150) * 0.0016),
+      );
     };
     node.onkeydown = (e) => {
       if (e.key.startsWith("Arrow")) {
         e.preventDefault();
-        x += e.key === "ArrowRight" ? 12 : e.key === "ArrowLeft" ? -12 : 0;
-        y = limit(
-          y + (e.key === "ArrowUp" ? 10 : e.key === "ArrowDown" ? -10 : 0),
-          -89,
-          89,
+        stop();
+        move(
+          x + (e.key === "ArrowRight" ? 12 : e.key === "ArrowLeft" ? -12 : 0),
+          limit(
+            y + (e.key === "ArrowUp" ? 10 : e.key === "ArrowDown" ? -10 : 0),
+            -89,
+            89,
+          ),
+          z,
         );
-        next();
       }
     };
     return () => {
       live = false;
+      cancelAnimationFrame(dragFrame);
       observer.disconnect();
       node.onpointerleave = null;
       cancelAnimationFrame(anim);
@@ -526,60 +555,21 @@ export default function Globe({
           null;
     };
   }, [dark]);
-  useEffect(() => {
-    if (active)
-      controls.current.move(
-        ...active.center,
-        ["356", "826", "392", "410", "250", "276", "724"].includes(active.code)
-          ? 3.25
-          : active.code === "124"
-            ? 1.15
-            : 1.55,
-      );
-  }, [active, dark]);
-  function pick(p: (typeof countries)[number]) {
-    setQuery("");
-    setSearch(false);
-    if (pins.some((pin) => pin.code === p.code)) {
-      controls.current.move(...p.center, 5);
-      locate(p);
-      return;
-    }
-    if (archives.includes(p.code as Region)) {
-      setFocus(p.code as Region);
-      setCountry("");
-      controls.current.move(...p.center, 1.55);
-    } else {
-      setFocus(null);
-      setCountry(p.name);
-    }
-  }
-  const options = focus ? [focus] : active ? iso[active.code] || [] : archives;
-  function countryPick(id: string) {
-    setFocus(null);
-    setQuery("");
-    setSearch(false);
-    setCountry(countriesInfo[id][0]);
-  }
-  function reset() {
-    setFocus(null);
-    setCountry("");
-    setQuery("");
-    setSearch(false);
-    controls.current.move(-24, 23, 1);
-  }
   return (
     <main className="world">
       <aside>
-        <div className="scroll" ref={scroll}>
+        <div className="scroll">
           <small>CrimeMosaic / World</small>
           <h1>Incident globe</h1>
-          <p>17 grid maps · 8 district maps · 13 city guides</p>
+          <p>
+            Select a country to start. Follow the map from regions to cities and
+            streets.
+          </p>
           <div className="lookup">
             <Search />
             <input
               aria-label="Find a country or archive"
-              placeholder="Find a city or country"
+              placeholder="Find a country or city"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -605,138 +595,31 @@ export default function Globe({
               </div>
             )}
           </div>
-          {!active && !focus && (!search || !query) && (
-            <div className="countryList">
-              {Object.entries(countriesInfo).map(([id, [name]]) => (
-                <button key={id} onClick={() => countryPick(id)}>
-                  {name}
+          <div className="worldHead">
+            <small>Countries with reports</small>
+            <span>10</span>
+          </div>
+          <div className="countryList">
+            {[...pins]
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((p) => (
+                <button key={p.code} onClick={() => pick(p)}>
+                  {p.name}
                 </button>
               ))}
-            </div>
-          )}
-          {!focus && !active && (
-            <>
-              <details className="cityMenu">
-                <summary>Explore neighbourhoods</summary>
-                <div className="pinMenu">
-                  {pins.map((p) => (
-                    <button key={p.code} onClick={() => pick(p)}>
-                      {p.name}
-                    </button>
-                  ))}
-                </div>
-              </details>
-              <details className="cityMenu">
-                <summary>Explore district maps</summary>
-                {Object.entries(districtCities).map(([id, v]) => (
-                  <button
-                    className="districtLink"
-                    key={id}
-                    onClick={() => openDistrict(id as DistrictCity)}
-                  >
-                    {v.name} · {v.count} areas <ArrowUpRight />
-                  </button>
-                ))}
-              </details>
-            </>
-          )}
-          <section>
-            <div className="line">
-              <h2>
-                {active?.name ||
-                  (focus && regions[focus].name) ||
-                  "Available archives"}
-              </h2>
-              {active || focus ? (
-                <button className="text" onClick={reset}>
-                  View all
-                </button>
-              ) : (
-                <small>{archives.length}</small>
-              )}
-            </div>
-            {active && (
-              <>
-                <button className="localOpen" onClick={() => locate(active)}>
-                  Browse local places in {active.name} ↗
-                </button>
-                <div className="pinMenu">
-                  {pins
-                    .filter((p) => p.iso === active.code)
-                    .map((p) => (
-                      <button key={p.code} onClick={() => pick(p)}>
-                        {p.name} ↗
-                      </button>
-                    ))}
-                </div>
-              </>
-            )}
-            {!!active && options.length > 0 && (
-              <small>Open local archive</small>
-            )}
-            {options.map((id) => (
-              <button
-                key={id}
-                className="dataset"
-                onClick={() => select(id)}
-                disabled={!!busy}
-              >
-                <i />
-                <div>
-                  <b>{regions[id].name}</b>
-                  <span>
-                    {id === "india"
-                      ? "36 regions · 2017–2022"
-                      : regions[id].country + " · " + cityPeriod(id)}
-                  </span>
-                </div>
-                <ArrowUpRight />
+          </div>
+          <div className="worldHead">
+            <small>World index</small>
+            <span>{countries.length}</span>
+          </div>
+          <div className="worldIndex">
+            {countries.map((c) => (
+              <button key={c.code + c.name} onClick={() => pick(c)}>
+                <span>{c.name}</span>
+                <ArrowUpRight size={15} />
               </button>
             ))}
-            {active &&
-              Object.entries(districtCities)
-                .filter(([, v]) => v.country === active.name)
-                .map(([id, v]) => (
-                  <button
-                    key={id}
-                    className="districtLink"
-                    onClick={() => openDistrict(id as DistrictCity)}
-                  >
-                    <div>
-                      <b>{v.name} district map</b>
-                      <span>
-                        {v.count} areas · {v.years}
-                      </span>
-                    </div>
-                    <ArrowUpRight />
-                  </button>
-                ))}
-            {active && countriesInfo[active.code] && (
-              <Context key={active.code} id={active.code} />
-            )}
-            {!options.length && !(active && countriesInfo[active.code]) && (
-              <p>
-                No published archive connected here. Import a local CSV to
-                explore this area.
-              </p>
-            )}
-          </section>
-          <p className="sub">
-            Historical records only. Unmarked places have no connected data.
-            They are not zero-crime areas.
-          </p>
-          {focus && (
-            <button
-              className="text"
-              onClick={() =>
-                countryPick(
-                  Object.keys(iso).find((k) => iso[k].includes(focus))!,
-                )
-              }
-            >
-              View country records →
-            </button>
-          )}
+          </div>
           {error && <p role="alert">{error}</p>}
         </div>
         <footer>
@@ -753,45 +636,37 @@ export default function Globe({
           tabIndex={0}
         />
         <div className="tags" ref={labels}>
-          {archives.map((id) => (
-            <button hidden key={id} onClick={() => select(id)}>
-              {regions[id].name}
-            </button>
-          ))}
           {pins.map((p) => (
             <button
               hidden
-              className="placeTag"
               key={p.code}
-              aria-label={"Explore " + p.name}
+              aria-label={"Open " + p.name}
               onClick={() => pick(p)}
             >
               {p.name}
             </button>
           ))}
         </div>
-        {loc && (
-          <Locator
-            place={loc}
-            dark={dark}
-            close={() => locate(undefined)}
-            open={openDistrict}
-          />
-        )}
         <div className="worldkey">
           <i />
-          {hover || "Archives   ·   ◈ City guides"}
+          {opening || hover || "Countries with reports"}
         </div>
         <div className="orbit">
           <button
             aria-label="Zoom globe in"
-            onClick={() => controls.current.zoom(1.3)}
+            onClick={() => {
+              stop();
+              controls.current.zoom(1.3);
+            }}
           >
             <Plus />
           </button>
           <button
             aria-label="Zoom globe out"
-            onClick={() => controls.current.zoom(0.76)}
+            onClick={() => {
+              stop();
+              controls.current.zoom(0.76);
+            }}
           >
             <Minus />
           </button>
@@ -800,7 +675,9 @@ export default function Globe({
           </button>
         </div>
         <div className="hint">
-          {busy || "Drag to rotate · pinch or scroll to zoom"}
+          {opening
+            ? "Opening " + opening
+            : "Drag to rotate · pinch or scroll to zoom"}
         </div>
       </article>
     </main>

@@ -35,14 +35,27 @@ try {
   await p.waitForTimeout(400);
   await shot("smallworld");
   await p.setViewportSize({ width: 1440, height: 920 });
-  await p.getByLabel("Find a country or archive").fill("Japan");
-  await click("Japan");
-  await p.getByText(/Tokyo prefecture/).waitFor();
-  await shot("jp");
-  await p
-    .locator(".districtLink:visible")
-    .filter({ hasText: "Tokyo district map" })
-    .click();
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const country = async (n) =>
+    p.locator(".countryList").getByText(n, { exact: true }).click();
+  const place = async (n) =>
+    p.locator(".placeList").getByText(n, { exact: true }).first().click();
+  const world = async () =>
+    p.locator("nav").getByText("Globe", { exact: true }).click();
+  const via = async (c, r, n) => {
+    await country(c);
+    if (r) await place(r);
+    await place(n);
+  };
+  const cityPaths = {
+    tokyo: ["Japan", "Tokyo", "Tokyo"],
+    berlin: ["Germany", "State of Berlin", "Berlin"],
+    seoul: ["South Korea", "", "Seoul"],
+    madrid: ["Spain", "Madrid", "Madrid"],
+    lyon: ["France", "Auvergne-Rhône-Alpes", "Lyon"],
+    marseille: ["France", "Provence-Alpes-Côte d'Azur", "Marseille"],
+    paris: ["France", "Île-de-France", "Paris"],
+  };
   for (const [city, n] of Object.entries({
     tokyo: 49,
     berlin: 12,
@@ -52,8 +65,9 @@ try {
     marseille: 16,
     paris: 20,
   })) {
-    if (city !== "tokyo")
-      await p.getByLabel("District city").selectOption(city);
+    if (city !== "tokyo") await world();
+    await via(...cityPaths[city]);
+    await click("View reported counts");
     await p
       .locator(".districtRow")
       .nth(n - 1)
@@ -79,7 +93,7 @@ try {
   await shot("parMobile");
   await p.setViewportSize({ width: 1440, height: 920 });
   await p.locator("nav").getByText("Globe").click();
-  await p.locator(".countryList").getByText("Japan", { exact: true }).click();
+
   for (const country of [
     "South Korea",
     "Germany",
@@ -88,8 +102,9 @@ try {
     "Argentina",
     "Canada",
   ]) {
-    await click("View all");
+    await world();
     await p.locator(".countryList").getByText(country, { exact: true }).click();
+    await p.locator(".national summary").click();
     await p.locator(".context .series").first().waitFor();
     if (country === "Canada" || country === "Argentina") {
       await p.getByLabel("Province map year").selectOption("2022");
@@ -97,16 +112,31 @@ try {
       await shot(country);
     }
   }
-  await click("View all");
+  await world();
   await p.getByLabel("Find a country or archive").fill("Iceland");
-  await click("Iceland");
-  await p.getByText(/No published archive/).waitFor();
-  await click("View all");
-  const openArchive = async (name) =>
-    p
-      .locator(".world .dataset")
-      .filter({ has: p.getByText(name, { exact: true }) })
-      .click();
+  await p.locator(".suggest").getByText("Iceland", { exact: true }).click();
+  await p.locator(".placeList button").first().waitFor();
+  await world();
+  const openArchive = async (name) => {
+    if (name === "India") {
+      await country("India");
+      await p.getByText(/Annual district reports/).click();
+      return;
+    }
+    const [nation, region] = {
+      Chicago: ["United States", "Illinois"],
+      "New York City": ["United States", "New York"],
+      "Los Angeles": ["United States", "California"],
+      "Buenos Aires": ["Argentina", "Buenos Aires F.D."],
+      Montréal: ["Canada", "Quebec"],
+      Cardiff: ["United Kingdom", "Wales"],
+      Bristol: ["United Kingdom", "England"],
+      Birmingham: ["United Kingdom", "England"],
+      Leeds: ["United Kingdom", "England"],
+    }[name] || ["India", "Karnataka"];
+    await via(nation, region, name);
+    await click("View incident map");
+  };
   await openArchive("India");
   await p.getByText("29,949", { exact: true }).first().waitFor();
   await shot("india");
@@ -123,7 +153,7 @@ try {
   await p.getByLabel("Year", { exact: true }).selectOption("2022");
   await click("Areas");
   await shot("wards");
-  await click("Globe");
+  await world();
   for (const city of [
     "Mysuru",
     "Kalaburagi",
@@ -142,10 +172,10 @@ try {
     if (["New York City", "Los Angeles"].includes(city))
       await p.locator(".areaRanks button").first().waitFor();
     else await p.locator(".leaflet-image-layer").waitFor();
-    await click("Globe");
+    await world();
   }
   await openArchive("India");
-  await click("Globe");
+  await world();
   for (const [name, count] of [
     ["Montréal", "2,329"],
     ["Buenos Aires", "12,551"],
@@ -154,7 +184,7 @@ try {
     await p.locator(".metric").getByText(count, { exact: true }).waitFor();
     await p.locator(".areaRanks button").first().waitFor();
     await shot(name);
-    await click("Globe");
+    await world();
   }
   await openArchive("Chicago");
   await p.getByText("23,119", { exact: true }).waitFor();

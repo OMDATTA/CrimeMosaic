@@ -13,6 +13,29 @@ def unpack(path):
 
 
 class Expansion(unittest.TestCase):
+    def test_geography(self):
+        countries = unpack("public/cities.txt")
+        for code, count in {"356": 36, "840": 51, "392": 47, "276": 16}.items():
+            self.assertEqual(len(countries[code]), count)
+        self.assertIn("", countries["410"])
+        featured = {
+            row[3]
+            for country in countries.values()
+            for group in country.values()
+            for row in group
+            if row[3]
+        }
+        areas = unpack("public/cityareas.txt")
+        roads = unpack("public/roads.txt")["out"]
+        self.assertEqual(len(featured), 30)
+        self.assertEqual(featured, set(areas))
+        self.assertEqual(featured, set(roads))
+        for city in featured:
+            self.assertTrue(areas[city] and roads[city])
+            for name, line in roads[city]:
+                self.assertTrue(name and len(line) >= 2)
+                self.assertTrue(all(abs(x) <= 180 and abs(y) <= 90 for x, y in line))
+
     def test_guides(self):
         places = unpack("public/localities.txt")
         for city in json.loads(Path("web/locations.json").read_text()):
