@@ -51,9 +51,9 @@
     "trials": 144,
     "trainScore": 0.5619,
     "evaluation": {
-      "score": 0.6088,
+      "score": 0.6058,
       "clusters": 2,
-      "silhouette": 0.323,
+      "silhouette": 0.313,
       "coverage": 0.983,
       "stability": 0.946
     },
@@ -67,17 +67,17 @@
   },
   "blr": {
     "floor": 10,
-    "radius": 500,
+    "radius": 400,
     "minimum": 3,
     "months": 1,
     "trials": 180,
-    "trainScore": 0.6065,
+    "trainScore": 0.614,
     "evaluation": {
-      "score": 0.5336,
-      "clusters": 28,
-      "silhouette": 0.164,
-      "coverage": 0.487,
-      "stability": 0.854
+      "score": 0.4185,
+      "clusters": 32,
+      "silhouette": 0.106,
+      "coverage": 0.452,
+      "stability": 0.477
     },
     "baseline": {
       "score": 0,
@@ -159,11 +159,11 @@
     "minimum": 4,
     "months": 1,
     "trials": 180,
-    "trainScore": 0.7911,
+    "trainScore": 0.7938,
     "evaluation": {
-      "score": 0.7914,
+      "score": 0.7905,
       "clusters": 2,
-      "silhouette": 0.797,
+      "silhouette": 0.794,
       "coverage": 0.974,
       "stability": 0.929
     },
@@ -181,7 +181,7 @@
     "minimum": 3,
     "months": 1,
     "trials": 180,
-    "trainScore": 0.6027,
+    "trainScore": 0.6021,
     "evaluation": {
       "score": 0,
       "clusters": 1,
@@ -203,11 +203,11 @@
     "minimum": 3,
     "months": 1,
     "trials": 180,
-    "trainScore": 0.7589,
+    "trainScore": 0.758,
     "evaluation": {
-      "score": 0.6911,
+      "score": 0.6887,
       "clusters": 6,
-      "silhouette": 0.401,
+      "silhouette": 0.393,
       "coverage": 0.995,
       "stability": 0.968
     },
@@ -291,11 +291,11 @@
     "minimum": 3,
     "months": 1,
     "trials": 180,
-    "trainScore": 0.6049,
+    "trainScore": 0.6064,
     "evaluation": {
-      "score": 0.6035,
+      "score": 0.5972,
       "clusters": 4,
-      "silhouette": 0.322,
+      "silhouette": 0.301,
       "coverage": 0.964,
       "stability": 1.0
     },
@@ -335,18 +335,18 @@
     "minimum": 6,
     "months": 1,
     "trials": 180,
-    "trainScore": 0.6703,
+    "trainScore": 0.6712,
     "evaluation": {
-      "score": 0.6654,
+      "score": 0.663,
       "clusters": 4,
-      "silhouette": 0.616,
+      "silhouette": 0.608,
       "coverage": 0.44,
       "stability": 0.942
     },
     "baseline": {
       "score": 0.4469,
       "clusters": 4,
-      "silhouette": -0.138,
+      "silhouette": -0.089,
       "coverage": 0.821,
       "stability": 0.922
     }
@@ -357,11 +357,11 @@
     "minimum": 3,
     "months": 1,
     "trials": 180,
-    "trainScore": 0.6211,
+    "trainScore": 0.6187,
     "evaluation": {
-      "score": 0.6182,
+      "score": 0.6221,
       "clusters": 2,
-      "silhouette": 0.389,
+      "silhouette": 0.402,
       "coverage": 1.0,
       "stability": 1.0
     },
