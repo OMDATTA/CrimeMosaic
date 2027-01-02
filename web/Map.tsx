@@ -73,6 +73,8 @@ export default function AtlasMap({
     [outline, setOutline] = useState(true),
     [failed, setFailed] = useState(false);
   const [band, chooseBand] = useState(-1);
+  const visibleCells = useRef(points);
+  visibleCells.current = points;
   const [gps, setGps] = useState(false),
     [notice, setNotice] = useState(""),
     [layers, setLayers] = useState(false),
@@ -94,7 +96,6 @@ export default function AtlasMap({
     mode === "Atlas" && (ranked.length > 0 || summary.length > 0);
   useEffect(() => {
     if (rankArea) {
-      setGps(false);
       select(null);
       setStyle("areas");
     }
@@ -512,7 +513,6 @@ export default function AtlasMap({
       marker
         .bindTooltip(label, { direction: "top" })
         .on("click", () => {
-          setGps(false);
           setNotice("");
           select(p);
         })
@@ -565,7 +565,7 @@ export default function AtlasMap({
     if (selected) {
       if (style === "areas") setStyle("grid");
       const m = map.current!;
-      setGps(false);
+
       setNotice("");
       if ("id" in selected && report) {
         const group = report.points.filter((p) => p.label === selected.id);
@@ -625,7 +625,7 @@ export default function AtlasMap({
           setPrivateView(true);
         }
         setNotice(
-          points.some((c) => m.distance(c, p) < 5000)
+          visibleCells.current.some((c) => m.distance(c, p) < 5000)
             ? ""
             : "No displayed reports within 5 km. Coverage may be absent.",
         );
@@ -649,7 +649,7 @@ export default function AtlasMap({
       setAccuracy(0);
       locate(null);
     };
-  }, [gps, reset, points]);
+  }, [gps, reset]);
   useEffect(() => {
     if (!gps || !device || !privateView) return;
     const m = map.current!;
@@ -808,7 +808,7 @@ export default function AtlasMap({
               const place = areas.find((a) => a[0] === v);
               if (place) {
                 select(null);
-                setGps(false);
+
                 setNotice("");
                 map.current?.fitBounds(L.latLngBounds(place[2].flat()), {
                   padding: [40, 65],

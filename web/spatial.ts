@@ -225,7 +225,6 @@ export function surface(
     )
       continue;
     peaks.push({ ...v, rank: peaks.length + 1 });
-    if (peaks.length >= 10) break;
   }
   return { peaks, widths, h };
 }

@@ -422,7 +422,7 @@ export default function Signals({
         : undefined,
     [gps, peaks],
   );
-  const close = nearest && nearest.d <= radius;
+  const close = nearest && nearest.d + accuracy <= radius;
   const seen = useRef(false);
   useEffect(() => {
     if (!close || !notify || !heat) {
@@ -585,7 +585,11 @@ export default function Signals({
       {heat && gps && (
         <div className={"nearAlert" + (close ? " inside" : "")} role="status">
           {text}
-          {close ? " · inside radius" : ""}
+          {close
+            ? " · inside radius"
+            : nearest && nearest.d <= radius + accuracy
+              ? " · uncertain near radius boundary"
+              : ""}
         </div>
       )}
       {createPortal(

@@ -69,8 +69,10 @@ import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/ibm-plex-sans/latin-600.css";
 import "@fontsource/ibm-plex-sans/latin-700.css";
 import "./style.css";
+import "./nearby.css";
 import "./world.css";
 import Globe from "./Globe";
+const Nearby = lazy(() => import("./Nearby"));
 const India = lazy(() => import("./India"));
 const Guide = lazy(() => import("./Guide"));
 import { shade, palette } from "./colors";
@@ -125,9 +127,9 @@ function App() {
     view("places");
   }
   const [screen, view] = useState<
-    "world" | "places" | "atlas" | "india" | "districts"
+    "near" | "world" | "places" | "atlas" | "india" | "districts"
   >(location.pathname === "/workspace" ? "atlas" : "world");
-  function travel(next: "world" | "atlas" | "india") {
+  function travel(next: "near" | "world" | "atlas" | "india") {
     invalidate();
     setModal("");
     if (next === "world") {
@@ -715,6 +717,13 @@ function App() {
         </div>
         <nav>
           <button
+            className="nearLink"
+            aria-pressed={screen === "near"}
+            onClick={() => travel("near")}
+          >
+            Near me
+          </button>
+          <button
             aria-pressed={screen === "world"}
             onClick={() => travel("world")}
           >
@@ -784,7 +793,9 @@ function App() {
         </div>
       </header>
       <Suspense fallback={<p role="status">Opening map…</p>}>
-        {screen === "places" && route ? (
+        {screen === "near" ? (
+          <Nearby india={() => travel("india")} />
+        ) : screen === "places" && route ? (
           <Navigator
             key={JSON.stringify([
               route.country.code,

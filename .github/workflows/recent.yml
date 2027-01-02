@@ -1,0 +1,24 @@
+name: Review recent report grids
+on:
+  schedule:
+    - cron: '37 10 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_recent.py
+      - run: python -m scripts.recent
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recent-grids-review
+          path: candidate/recent.json
+          if-no-files-found: error
+          retention-days: 14

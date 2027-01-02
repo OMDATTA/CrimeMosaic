@@ -1,0 +1,146 @@
+nav {
+  overflow-x: auto;
+  min-width: 0;
+  justify-content: safe center;
+}
+nav button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+nav .nearLink {
+  color: var(--teal);
+  font-weight: 700;
+  background: var(--active);
+}
+.nearPage {
+  height: calc(100dvh - 70px);
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--wash);
+}
+.nearTop,
+.nearFilters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.nearTop {
+  background: var(--paper);
+  padding: 16px 4vw;
+  border-bottom: 1px solid var(--line);
+}
+.nearTop > div {
+  margin-right: auto;
+}
+.nearTop h1,
+.nearPanel h2,
+.nearIntro h2 {
+  margin: 0 0 5px;
+  font-size: 24px;
+  letter-spacing: -0.6px;
+}
+.nearTop span,
+.nearPanel small {
+  color: var(--muted);
+}
+.nearIntro {
+  margin: auto;
+  padding: 32px;
+  max-width: 500px;
+  line-height: 1.6;
+}
+.nearGrid {
+  display: grid;
+  grid-template-columns: minmax(320px, 29%) 1fr;
+  flex: 1;
+  min-height: 0;
+}
+.nearPanel {
+  background: var(--paper);
+  overflow: auto;
+  padding: 24px;
+  line-height: 1.48;
+}
+.nearFilters {
+  margin: 18px 0 10px;
+}
+.nearFilters select {
+  flex: 1;
+  min-width: 105px;
+}
+.nearPanel > select {
+  width: 100%;
+}
+.nearPanel h3 {
+  color: var(--teal);
+  font-size: 18px;
+  margin-bottom: 5px;
+}
+.nearPanel summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: bold;
+  margin: 14px 0;
+}
+.nearPanel details button {
+  display: block;
+  text-align: left;
+  height: auto;
+  padding: 8px;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.nearFrame {
+  position: relative;
+  isolation: isolate;
+}
+.nearFrame > button {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  z-index: 1050;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.nearMap.leaflet-container {
+  height: 100%;
+  background: var(--wash);
+}
+.nearScale {
+  height: 7px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    #1e58ff,
+    #00d8ff,
+    #ffec36,
+    #ff7811,
+    #f81242
+  );
+}
+@media (max-width: 759px) {
+  .nearPage {
+    height: calc(100dvh - 100px);
+    display: block;
+  }
+  .nearGrid {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .nearFrame {
+    height: 40dvh;
+    min-height: 260px;
+  }
+  .nearPanel {
+    padding: 16px;
+  }
+  .nearTop {
+    gap: 8px;
+  }
+  .nearTop select {
+    min-width: 0;
+    flex: 1;
+  }
+}
