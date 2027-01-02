@@ -55,7 +55,7 @@ export async function earthTexture(dark: boolean) {
           (Math.min(th - 1, Math.floor(th * (0.5 - phi / Math.PI))) * tw +
             Math.floor(tw * (lambda - Math.floor(lambda))));
         const light = dark
-          ? 1.1
+          ? 1.12 + Math.min(0.85, Math.max(0, (source[s] - 35) / 115))
           : 0.52 +
             0.65 * Math.sqrt(Math.max(0, 0.82 * z - 0.44 * u + 0.36 * v));
         const limb = (1 - z) ** 3 * (dark ? 0.23 : 0.64);

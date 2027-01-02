@@ -1,3 +1,4 @@
+import { Jeonbuk } from "./Jeonbuk";
 import { DistrictHeat } from "./AreaHeat";
 import { indiaState, CrimeFinder, type SearchState } from "./CrimeFinder";
 import { CityHeat } from "./Hotspots";
@@ -717,6 +718,7 @@ export function Navigator({
                 Show saved streets in central {city.name} →
               </button>
             )}
+          {!region && !city && country.code === "410" && <Jeonbuk />}
           {!region && !city && countriesInfo[country.code] && (
             <details className="national">
               <summary>National data & trends</summary>

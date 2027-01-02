@@ -144,3 +144,36 @@ nav .nearLink {
     flex: 1;
   }
 }
+.localReports {
+  padding: 10px 4vw;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  max-height: 38dvh;
+  overflow: auto;
+  flex: none;
+}
+.localReports summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 600;
+}
+.localReports input {
+  max-width: 100%;
+  margin: 8px 6px 8px 0;
+}
+.localReports details {
+  padding: 8px 0;
+}
+.nearPanel details button {
+  overflow-wrap: anywhere;
+}
+.nearPanel details strong {
+  color: var(--teal);
+}
+.savedCities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px 4vw;
+  background: var(--paper);
+}

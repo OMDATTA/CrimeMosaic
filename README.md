@@ -21,11 +21,19 @@ For example, a Chicago neighbourhood can record more reports in June even as its
 
 ## Explore Earth by day and night
 
-Use the sun or moon button to change the globe while keeping your view. Daylight shows terrain, oceans and clouds. Night shows illuminated cities. The orange markers identify countries with report archives. Use **Country labels** to clear the labels, arrow keys to rotate and the reset button to return to the initial view. The imagery is illustrative and independent of the time of day and crime data.
+The Earth rotates automatically at overview zoom unless reduced motion is enabled. Pause or resume it from the globe toolbar. Use the sun or moon button to change the globe while keeping your view. Daylight shows terrain, oceans and clouds. Night shows illuminated cities. The orange markers identify countries with report archives. Use **Country labels** to clear the labels, arrow keys to rotate and the reset button to return to the initial view. The imagery is illustrative and independent of the time of day and crime data.
 
 **Offline access.** After the first complete production load, the browser can reopen the globe, bundled public data and research dashboard without a connection. Install the app using your browser’s install option where supported. External street tiles, route requests and live services still need a connection. Local files and location fixes stay out of the offline cache.
 
 **Research.** Open **Atlas → Cluster lab → Research lab · Compare models → Validation**. Compare the latest spatial and space-time models with persistence, inspect the tuning grid and compare one-month forecasts with and without seasonal or trend features. Select a model to see its empirical uncertainty band, monthly observations and test coverage.
+
+## Near me and local files
+
+Open **Near me → Local datasets** and select both Tokyo CSVs together. The local preview shows annual neighbourhood-centre density. Expand **Inspect nearby cells** to read the nearest station and listed walk time where available. Choose **Cluster nearby cells** to compare DBSCAN and weighted K-Means. See the [file review, coverage and model checks](docs/FIELD_VALIDATION.md).
+
+**Use my location** starts foreground tracking. Set a category and radius, then expand **Foreground alerts** to monitor up to five historical peak rules for that city and period. A hidden tab stops tracking. Reopen the view and start again to resume. Only explicitly saved city IDs persist between visits. Uploaded reports and exact positions stay out of the public cache.
+
+Open **Globe → South Korea → Jeonbuk** and choose the provincial CSV to view trends. Seoul has a separate district map with annual reference links.
 
 ## Search a country by crime type
 
@@ -123,7 +131,7 @@ Four teammates built the original CrimeMosaic. Each took responsibility for a di
   </tbody>
 </table>
 
-The current edition runs clustering directly in Python. See [how the algorithms work](METHODS.md#cluster-lab).
+The Atlas lab uses Python. Near me clusters on the device. See [how the algorithms work](METHODS.md#cluster-lab).
 
 ## Field guide
 

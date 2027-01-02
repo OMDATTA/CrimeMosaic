@@ -24,6 +24,10 @@ try {
   await p.locator("[data-surface=day]").waitFor();
   await p.evaluate(() => document.fonts.ready);
   await shot("day");
+  await p.getByRole("button", { name: "Start rotation" }).waitFor();
+  assert.ok((await p.locator(".starfield circle").count()) > 100);
+  await click("Start rotation");
+  await click("Pause rotation");
   await click("Country labels");
   assert.equal(await p.locator(".tags").isVisible(), false);
   await click("Country labels");
@@ -59,6 +63,11 @@ try {
   await p.locator("[data-surface=night]").waitFor();
   await click("Toggle theme");
   await p.locator("[data-surface=day]").waitFor();
+  await click("Near me");
+  await p.getByLabel("Preview city").selectOption("chi");
+  await p.locator(".nearMap img.leaflet-image-layer").waitFor();
+  await click("Save city on this device");
+  await click("Remove city");
   console.log("Both Earth themes, keyboard and offline reload passed");
   await p.goto(base + "/workspace?city=chi&month=2024-06&category=Theft");
   await p.locator("img.leaflet-image-layer").waitFor();

@@ -455,6 +455,30 @@ function Explorer({
           <a href={c.link} target="_blank" rel="noreferrer">
             {c.source} <ArrowUpRight />
           </a>
+          {city === "seoul" && (
+            <details>
+              <summary>Seoul annual reference tables</summary>
+              <a
+                href="https://data.seoul.go.kr/dataList/DT201004O160019/S/2/datasetView.do"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Crime by type
+              </a>{" "}
+              ·{" "}
+              <a
+                href="https://data.seoul.go.kr/dataList/DT201004L030001/S/2/datasetView.do"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Five major offences
+              </a>
+              <p>
+                Annual occurrences and clearances are separate measures. These
+                tables provide context and are not added to district counts.
+              </p>
+            </details>
+          )}
         </footer>
       </aside>
       <article>

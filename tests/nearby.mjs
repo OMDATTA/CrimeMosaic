@@ -52,6 +52,14 @@ try {
     await p.locator(".nearPanel").innerText(),
     /latest record \d{4}-\d{2}-\d{2}/,
   );
+  await p.getByText("Cluster nearby cells", { exact: true }).click();
+  for (const method of ["DBSCAN", "K-Means"]) {
+    await p.getByLabel("Nearby model").selectOption(method);
+    await p.getByText(/groups · .*noise cells/).waitFor();
+  }
+  await p.getByText(/Foreground alerts/).click();
+  await p.getByText(/Watch all categories/).click();
+  await p.getByText(/Foreground alerts · 1/).waitFor();
   await p.getByLabel("Nearby category").selectOption({ index: 1 });
   await p.getByLabel("Nearby radius").selectOption("250");
   await click("Pause following");

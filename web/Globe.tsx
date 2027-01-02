@@ -21,6 +21,8 @@ import {
   Plus,
   Minus,
   RotateCcw,
+  Pause,
+  Play,
   Tags,
   Upload,
   Search,
@@ -119,6 +121,11 @@ export default function Globe({
         Number(fold(a.name) === fold(query)),
     )
     .slice(0, 9);
+  const [spinning, spin] = useState(
+    () => !matchMedia("(prefers-reduced-motion:reduce)").matches,
+  );
+  const running = useRef(spinning);
+  running.current = spinning;
   const highlighted = useRef("");
   const [hover, setHover] = useState("");
   const [opening, setOpening] = useState("");
@@ -171,7 +178,7 @@ export default function Globe({
     const limit = (n: number, a: number, b: number) =>
       Math.min(b, Math.max(a, n));
     let photo: Awaited<ReturnType<typeof earthTexture>> | undefined;
-    function draw(moving = false) {
+    function draw(moving = false, orbit = false) {
       const r = Math.min(w * 0.42, h * 0.414) * z,
         cx = w * 0.5,
         cy = h * 0.5;
@@ -243,7 +250,7 @@ export default function Globe({
           py > h
         )
           return;
-        if (moving) {
+        if (moving && !orbit) {
           ctx.beginPath();
           ctx.arc(px, py, 4, 0, Math.PI * 2);
           ctx.fillStyle = "#ff8a24";
@@ -313,7 +320,12 @@ export default function Globe({
         });
       finish = window.setTimeout(() => draw(), 135);
     }
+    let resume = 0;
+    function hold() {
+      resume = performance.now() + 3500;
+    }
     function move(lon: number, lat: number, zoom: number) {
+      hold();
       cancelAnimationFrame(anim);
       clearTimeout(finish);
       zooming = false;
@@ -336,8 +348,10 @@ export default function Globe({
     }
     let zooming = false;
     function zoom(n: number) {
+      hold();
       goal = limit(goal * n, 0.65, 12);
       if (zooming) return;
+      hold();
       cancelAnimationFrame(anim);
       clearTimeout(finish);
       zooming = true;
@@ -358,6 +372,7 @@ export default function Globe({
       anim = requestAnimationFrame(tick);
     }
     function coast() {
+      hold();
       cancelAnimationFrame(anim);
       clearTimeout(finish);
       let t = performance.now();
@@ -545,12 +560,45 @@ export default function Globe({
         );
       }
     };
+    let frameId = 0,
+      tick = 0,
+      turning = false;
+    function revolve(now: number) {
+      frameId = requestAnimationFrame(revolve);
+      if (
+        document.hidden ||
+        !running.current ||
+        drag ||
+        pointers.size ||
+        zooming ||
+        now < resume ||
+        z > 1.25 ||
+        highlighted.current ||
+        badges.contains(document.activeElement)
+      ) {
+        if (turning && !drag && !zooming && now >= resume) draw();
+        turning = false;
+        tick = now;
+        return;
+      }
+      if (now - tick < 40) return;
+      x = ((x + Math.min(70, now - tick) * 0.0038 + 540) % 360) - 180;
+      tick = now;
+      turning = true;
+      draw(true, true);
+    }
+    const sky = node.parentElement!;
+    sky.addEventListener("pointermove", hold);
+    frameId = requestAnimationFrame(revolve);
     return () => {
+      cancelAnimationFrame(frameId);
+      sky.removeEventListener("pointermove", hold);
       live = false;
       cancelAnimationFrame(dragFrame);
       node.removeEventListener("redraw", refresh);
       observer.disconnect();
       node.onpointerleave = null;
+      hold();
       cancelAnimationFrame(anim);
       clearTimeout(finish);
       node.onpointerup =
@@ -641,6 +689,22 @@ export default function Globe({
         </footer>
       </aside>
       <article className={"sky " + (dark ? "night" : "day")}>
+        <svg
+          className="starfield"
+          aria-hidden="true"
+          viewBox="0 0 1000 760"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          {Array.from({ length: 580 }, (_, i) => (
+            <circle
+              key={i}
+              cx={500 + 499 * Math.sin(i * 321.7)}
+              cy={380 + 379 * Math.cos(i * 217.3)}
+              r={i % 19 === 0 ? 1.5 : 0.45 + (i % 4) * 0.18}
+              opacity={0.25 + (i % 8) * 0.09}
+            />
+          ))}
+        </svg>
         <div className="earthPhase">
           {dark ? "Earth at night" : "Earth by day"}
         </div>
@@ -666,6 +730,12 @@ export default function Globe({
           {opening || hover || "Countries with reports"}
         </div>
         <div className="orbit">
+          <button
+            aria-label={spinning ? "Pause rotation" : "Start rotation"}
+            onClick={() => spin((v) => !v)}
+          >
+            {spinning ? <Pause /> : <Play />}
+          </button>
           <button
             aria-label="Country labels"
             title="Country labels"

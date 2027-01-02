@@ -48,7 +48,7 @@ def dbscan(points, radius, minimum):
             for a in (-1, 0, 1)
             for b in (-1, 0, 1)
             for j in buckets.get((x // radius + a, y // radius + b), ())
-            if math.dist(points[i], points[j]) <= radius
+            if (x-points[j][0])**2 + (y-points[j][1])**2 <= radius**2
         ]
 
     assigned = [-2] * len(points)
@@ -88,7 +88,21 @@ def centroid(indices, pts, weights):
 
 
 def kmeans(pts, weights, k):
-    centers = [pts[max(range(len(pts)), key=weights.__getitem__)]]
+    # Preserve the old initialization as a candidate. Select by weighted SSE.
+    heavy = max(range(len(pts)), key=weights.__getitem__)
+    middle = centroid(range(len(pts)), pts, weights)
+    central = min(range(len(pts)), key=lambda i: math.dist(pts[i], middle))
+    def loss(labels):
+        groups = defaultdict(list)
+        for i, label in enumerate(labels):
+            groups[label].append(i)
+        centers = {j: centroid(group, pts, weights) for j, group in groups.items()}
+        return sum(w * math.dist(p, centers[j]) ** 2 for p, j, w in zip(pts, labels, weights))
+    return min((_fit(pts, weights, k, seed) for seed in dict.fromkeys([heavy, central])), key=loss)
+
+
+def _fit(pts, weights, k, seed):
+    centers = [pts[seed]]
     while len(centers) < min(k, len(pts)):
         centers.append(max(pts, key=lambda p: min(math.dist(p, c) for c in centers)))
     last = []
@@ -103,7 +117,7 @@ def kmeans(pts, weights, k):
         groups = defaultdict(list)
         for i, l in enumerate(labels):
             groups[l].append(i)
-        centers = [centroid(group, pts, weights) for group in groups.values()]
+        centers = [centroid(group, pts, weights) for _, group in sorted(groups.items())]
     return labels
 
 

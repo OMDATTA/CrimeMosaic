@@ -1,3 +1,4 @@
+import { clusters } from "./localModels";
 import { useState, useRef, useMemo, useEffect } from "react";
 import L from "leaflet";
 import { feature } from "topojson-client";
@@ -21,7 +22,11 @@ import { surface } from "./spatial";
 
 type Fix = { lat: number; lng: number; accuracy: number };
 type Recent = Data & { checked: string; through: string; total: number };
-type Entry = { id: City; areas: Area[]; data: Data; recent?: Recent };
+import { LocalReports, Tokyo, tokyo } from "./LocalReports";
+import { Proximity, Validation } from "./Proximity";
+type Place = City | "tokyo";
+const locations = { ...cities, tokyo };
+type Entry = { id: Place; areas: Area[]; data: Data; recent?: Recent };
 type Geo = GeometryCollection<{ st_nm: string; district: string }>;
 const ids = Object.keys(cities) as City[];
 async function load() {
@@ -71,9 +76,44 @@ async function load() {
 }
 
 export default function Nearby({ india }: { india: () => void }) {
+  const [local, importData] = useState<Tokyo>();
+  const extra = useMemo<Entry | undefined>(
+    () => (local ? { id: "tokyo", areas: [], data: local } : undefined),
+    [local],
+  );
+  const [saved, save] = useState<City[]>(() => {
+    try {
+      return ids.filter(
+        (id) => localStorage.getItem("cm-city-" + id) === "yes",
+      );
+    } catch {
+      return [];
+    }
+  });
+  function bookmark(id: City) {
+    try {
+      const pinned = saved.includes(id);
+      if (pinned) localStorage.removeItem("cm-city-" + id);
+      else localStorage.setItem("cm-city-" + id, "yes");
+      save(pinned ? saved.filter((s) => s !== id) : [...saved, id]);
+    } catch {
+      tell("Browser storage unavailable");
+    }
+  }
+  useEffect(() => {
+    const pause = () => {
+      if (document.hidden) {
+        track(false);
+        locate(undefined);
+        tell("Location stopped while this tab was hidden.");
+      }
+    };
+    document.addEventListener("visibilitychange", pause);
+    return () => document.removeEventListener("visibilitychange", pause);
+  }, []);
   const [bundle, set] = useState<Awaited<ReturnType<typeof load>>>();
   const [fix, locate] = useState<Fix>(),
-    [manual, pick] = useState<City | "">(""),
+    [manual, pick] = useState<Place | "">(""),
     [watch, track] = useState(false),
     [message, tell] = useState("");
   useEffect(() => {
@@ -87,6 +127,7 @@ export default function Nearby({ india }: { india: () => void }) {
   }, []);
   useEffect(() => {
     if (!watch) return;
+    let previous: Fix | undefined;
     let live = true;
     function fail() {
       if (live) {
@@ -101,12 +142,19 @@ export default function Nearby({ india }: { india: () => void }) {
     }
     const id = navigator.geolocation.watchPosition(
       ({ coords: c }) => {
-        if (live)
-          locate({
-            lat: c.latitude,
-            lng: c.longitude,
-            accuracy: Math.ceil(c.accuracy),
-          });
+        if (!live) return;
+        if (
+          previous &&
+          previous.accuracy === Math.ceil(c.accuracy) &&
+          L.latLng(previous).distanceTo([c.latitude, c.longitude]) < 2
+        )
+          return;
+        previous = {
+          lat: c.latitude,
+          lng: c.longitude,
+          accuracy: Math.ceil(c.accuracy),
+        };
+        locate(previous);
       },
       fail,
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
@@ -123,16 +171,33 @@ export default function Nearby({ india }: { india: () => void }) {
       const area = e.areas.find((a) => contains(a, cell));
       if (area) return { entry: e, name: area[0] };
     }
+    if (
+      local &&
+      extra &&
+      fix.lat > 35.4 &&
+      fix.lat < 35.95 &&
+      fix.lng > 139.1 &&
+      fix.lng < 140 &&
+      local.rows.some(
+        ([, i, j]) =>
+          Math.abs(i * local.dy - fix.lat) < 0.02 &&
+          Math.abs(j * local.dx - fix.lng) < 0.025,
+      )
+    )
+      return { entry: extra, name: "Near Tokyo sample centres" };
     const region = bundle.regions.find((a) =>
       a.shapes.some((r) => inside(r, fix.lat, fix.lng)),
     );
     return { name: region?.name };
-  }, [fix, bundle]);
-  const entry = manual
-    ? bundle?.entries.find((e) => e.id === manual)
-    : here?.entry;
+  }, [fix, bundle, extra, local]);
+  const entry =
+    manual === "tokyo"
+      ? extra
+      : manual
+        ? bundle?.entries.find((e) => e.id === manual)
+        : here?.entry;
   const center = useMemo(
-    () => (manual ? { ...cities[manual], accuracy: 0 } : fix),
+    () => (manual ? { ...locations[manual], accuracy: 0 } : fix),
     [manual, fix],
   );
   return (
@@ -168,10 +233,11 @@ export default function Nearby({ india }: { india: () => void }) {
             track(false);
             locate(undefined);
             tell("");
-            pick(e.target.value as City | "");
+            pick(e.target.value as Place | "");
           }}
         >
           <option value="">Preview a city</option>
+          {local && <option value="tokyo">Tokyo · local</option>}
           {bundle?.entries.map((e) => (
             <option key={e.id} value={e.id}>
               {cities[e.id].name}
@@ -179,6 +245,36 @@ export default function Nearby({ india }: { india: () => void }) {
           ))}
         </select>
       </div>
+      {(saved.length > 0 || (manual && manual !== "tokyo")) && (
+        <div className="savedCities">
+          {manual && manual !== "tokyo" && (
+            <button onClick={() => bookmark(manual)}>
+              {saved.includes(manual)
+                ? "Remove city"
+                : "Save city on this device"}
+            </button>
+          )}
+          {saved.map((id) => (
+            <button
+              key={id}
+              onClick={() => {
+                track(false);
+                locate(undefined);
+                pick(id);
+              }}
+            >
+              ★ {cities[id].name}
+            </button>
+          ))}
+        </div>
+      )}
+      <LocalReports
+        apply={(v) => {
+          importData(v);
+          if (v && !watch) pick("tokyo");
+          else if (!v && manual === "tokyo") pick("");
+        }}
+      />
       {bundle &&
         (!bundle.latest ||
           bundle.entries.length !== ids.length ||
@@ -253,7 +349,7 @@ function Dashboard({
   label: string;
 }) {
   const { id, areas, recent, data } = entry;
-  const city = cities[id];
+  const city = locations[id];
   const [radius, resize] = useState(2000),
     [follow, lock] = useState(true);
   const dates = useMemo(
@@ -312,6 +408,18 @@ function Dashboard({
         .sort((a, b) => a.dist - b.dist),
     [cells, fix, radius, d],
   );
+  const [method, model] = useState(""),
+    [epsilon, setEpsilon] = useState(900),
+    [k, setK] = useState(4);
+  const groups = useMemo(
+    () =>
+      clusters(
+        nearby.map((v) => v.p),
+        method,
+        method === "DBSCAN" ? epsilon : k,
+      ),
+    [nearby, method, epsilon, k],
+  );
   const breakdown = useMemo(() => {
     const selected = new Map(
       nearby.map((v) => [
@@ -337,6 +445,17 @@ function Dashboard({
   const nearest = peaks
     .map((p) => L.latLng(fix).distanceTo(p))
     .sort((a, b) => a - b)[0];
+  function place(p: Cell) {
+    return id === "tokyo"
+      ? (data as Tokyo).names.get(
+          date +
+            ":" +
+            Math.floor(p.lat / d.dy) +
+            ":" +
+            Math.floor(p.lng / d.dx),
+        ) + " · "
+      : "";
+  }
   const node = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null);
   useEffect(() => {
@@ -370,13 +489,40 @@ function Dashboard({
         ],
         { color: "#c46021", weight: 0.7, fillOpacity: 0.06 },
       )
-        .bindTooltip(tooltip(fmt(p.count) + " reports · " + trends.get(key(p))))
+        .bindTooltip(
+          tooltip(place(p) + fmt(p.count) + " reports · " + trends.get(key(p))),
+        )
         .addTo(layer);
     }
     return () => {
       layer.remove();
     };
   }, [cells, d, trends, widths]);
+  useEffect(() => {
+    const overlay = L.layerGroup().addTo(map.current!);
+    for (const [p, id] of groups) {
+      L.circleMarker(p, {
+        radius: 5,
+        color: "#fff",
+        weight: 1,
+        fillOpacity: 1,
+        fillColor:
+          id < 0 ? "#728191" : "hsl(" + ((id * 137 + 200) % 360) + ",85%,37%)",
+      })
+        .bindTooltip(
+          tooltip(
+            (id < 0 ? "Noise" : "Group " + (id + 1)) +
+              " · " +
+              p.count +
+              " reports",
+          ),
+        )
+        .addTo(overlay);
+    }
+    return () => {
+      overlay.remove();
+    };
+  }, [groups]);
   useEffect(() => {
     const m = map.current!,
       layer = L.layerGroup().addTo(m);
@@ -449,7 +595,68 @@ function Dashboard({
             <option key={v}>{v}</option>
           ))}
         </select>
-        <h3>{fmt(sum("full"))} reports in fully enclosed cells</h3>
+        {id === "tokyo" && <p>{tokyo.scope}</p>}
+        <Proximity
+          key={date}
+          active={label !== "City centre preview" && id !== "tokyo"}
+          data={d}
+          date={date}
+          fix={fix}
+          category={cat}
+          radius={radius}
+        />
+        <details>
+          <summary>Cluster nearby cells</summary>
+          <select
+            aria-label="Nearby model"
+            value={method}
+            onChange={(e) => model(e.target.value)}
+          >
+            <option value="">Heat only</option>
+            <option>DBSCAN</option>
+            <option>K-Means</option>
+          </select>
+          {method === "DBSCAN" && (
+            <label>
+              Radius in metres · minimum 4 cells
+              <select
+                value={epsilon}
+                onChange={(e) => setEpsilon(+e.target.value)}
+              >
+                {[300, 600, 900, 1200, 1600].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {method === "K-Means" && (
+            <label>
+              Weighted centres
+              <select value={k} onChange={(e) => setK(+e.target.value)}>
+                {[2, 3, 4, 5, 6, 8].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {method && (
+            <p>
+              {nearby.length > 500
+                ? "Reduce radius to at most 500 cells."
+                : new Set([...groups.values()].filter((n) => n >= 0)).size +
+                  " groups · " +
+                  [...groups.values()].filter((n) => n < 0).length +
+                  " noise cells. Includes boundary cells. Colours identify groups only."}
+            </p>
+          )}
+        </details>
+        <Validation data={d} date={date} category={cat} />
+        <h3>
+          {fmt(sum("full"))}{" "}
+          {id === "tokyo"
+            ? "reports assigned to enclosed centre cells"
+            : "reports in fully enclosed cells"}
+        </h3>
         <p>
           {fmt(sum("edge"))} reports in cells touching the boundary. Their exact
           distance is unknown. Both groups account for location accuracy.
@@ -496,6 +703,7 @@ function Dashboard({
                 map.current?.setView(p, 15);
               }}
             >
+              {place(p)}
               {Math.round(dist)} m · {state} · {p.count} reports ·{" "}
               {trends.get(key(p))}
             </button>
