@@ -232,6 +232,7 @@ try {
   assert.match(await body(), /22,206/);
   await click("Cluster lab");
   await click("Chicago benchmark study");
+  await p.getByRole("dialog").getByText(/HDBSCAN/).first().waitFor();
   assert.match(await body(), /HDBSCAN/);
   await click("Close dialog");
   await click("Run both models");

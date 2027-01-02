@@ -1,12 +1,13 @@
+import { earthTexture } from "./earth";
 import { CompareCities } from "./CompareCities";
 import fallback from "./countryIndex.json";
 import { countriesInfo } from "./Context";
-import { Country, fold } from "./Locator";
+import type { Country } from "./Locator";
+import { fold } from "./fold";
 import { useEffect, useRef, useState } from "react";
 import {
   geoOrthographic,
   geoPath,
-  geoGraticule10,
   geoCentroid,
   geoContains,
   geoDistance,
@@ -20,6 +21,7 @@ import {
   Plus,
   Minus,
   RotateCcw,
+  Tags,
   Upload,
   Search,
 } from "lucide-react";
@@ -40,7 +42,7 @@ const detailed = fetch(dataUrl)
     high = geography(raw);
   })
   .catch(() => {});
-const grid = geoGraticule10();
+
 const sphere = { type: "Sphere" } as const;
 const pins: Country[] = Object.entries(countriesInfo).map(
   ([code, [name, _, lat, lng]]) => ({ code, name, center: [lng, lat] }),
@@ -79,6 +81,8 @@ export default function Globe({
   dark: boolean;
   error: string;
 }) {
+  const view = useRef({ lon: 36, lat: 23, zoom: 1 });
+  const [showLabels, labelsOn] = useState(true);
   const timer = useRef<number | undefined>(undefined);
   const activate = useRef<(v: Country) => void>(() => {});
   const ref = useRef<HTMLCanvasElement>(null),
@@ -140,7 +144,7 @@ export default function Globe({
     stop();
     setQuery("");
     setSearch(false);
-    controls.current.move(-24, 23, 1);
+    controls.current.move(36, 23, 1);
   }
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
@@ -154,18 +158,19 @@ export default function Globe({
       last = 0,
       vx = 0,
       vy = 0,
-      goal = 1;
+      goal = view.current.zoom;
     const reduce = matchMedia("(prefers-reduced-motion:reduce)");
     let w = 0,
       h = 0,
-      x = -24,
-      y = 23,
-      z = 1,
+      x = view.current.lon,
+      y = view.current.lat,
+      z = view.current.zoom,
       anim = 0,
       finish = 0,
       drag: { x: number; y: number; a: number; b: number } | null = null;
     const limit = (n: number, a: number, b: number) =>
       Math.min(b, Math.max(a, n));
+    let photo: Awaited<ReturnType<typeof earthTexture>> | undefined;
     function draw(moving = false) {
       const r = Math.min(w * 0.42, h * 0.414) * z,
         cx = w * 0.5,
@@ -178,85 +183,52 @@ export default function Globe({
         .rotate([-x, -y, 0])
         .precision(moving ? 1.2 : 0.38);
       ctx.clearRect(0, 0, w, h);
-      ctx.save();
-      const halo = ctx.createRadialGradient(cx, cy, r * 0.96, cx, cy, r * 1.14);
-      halo.addColorStop(0, "#5ce6ff75");
-      halo.addColorStop(0.35, "#47b9ea22");
-      halo.addColorStop(1, "#1271b000");
+      view.current = { lon: x, lat: y, zoom: z };
+      const halo = ctx.createRadialGradient(cx, cy, r * 0.99, cx, cy, r * 1.07);
+      halo.addColorStop(0, dark ? "#5277aa88" : "#6294c6ac");
+      halo.addColorStop(0.3, dark ? "#45578424" : "#739ccd33");
+      halo.addColorStop(1, "#779eca00");
       ctx.fillStyle = halo;
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "#56858e65";
-      ctx.lineWidth = 0.7;
-      for (const delta of [7, 18]) {
+      ctx.save();
+      ctx.beginPath();
+      path(sphere);
+      ctx.clip();
+      if (photo) photo(ctx, w, h, r, x, y, moving);
+      else {
+        ctx.fillStyle = dark ? "#081626" : "#28557f";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = dark ? "#273649" : "#90996e";
+        for (const f of geo.countries) {
+          ctx.beginPath();
+          path(f);
+          ctx.fill();
+        }
+      }
+      if (!moving && z > 1.25) {
         ctx.beginPath();
-        ctx.arc(cx, cy, r + delta, 0, 7);
+        path(geo.borders);
+        ctx.strokeStyle = dark ? "#c2d2e150" : "#faf8e898";
+        ctx.lineWidth = 0.75;
         ctx.stroke();
       }
-      ctx.translate(cx, cy);
-      for (let i = 0; i < 120; i++) {
-        ctx.rotate(Math.PI / 60);
+      const active =
+        highlighted.current &&
+        geo.countries.find((f) => codeFor(f) === highlighted.current);
+      if (active) {
         ctx.beginPath();
-        ctx.moveTo(0, -r - 18);
-        ctx.lineTo(0, -r - (i % 5 ? 14 : 9));
+        path(active);
+        ctx.fillStyle = "#fab15936";
+        ctx.fill();
+        ctx.strokeStyle = "#ffbc75";
+        ctx.lineWidth = 1.4;
         ctx.stroke();
       }
       ctx.restore();
-      const sea = ctx.createRadialGradient(
-        cx - r * 0.34,
-        cy - r * 0.4,
-        1,
-        cx,
-        cy,
-        r,
-      );
-      sea.addColorStop(0, "#27678c");
-      sea.addColorStop(0.76, "#0b3453");
-      sea.addColorStop(1, "#06192f");
       ctx.beginPath();
       path(sphere);
-      ctx.fillStyle = sea;
-      ctx.fill();
-      ctx.strokeStyle = "#98d1db36";
-      ctx.lineWidth = 0.65;
-      ctx.beginPath();
-      path(grid);
-      ctx.stroke();
-      for (const f of geo.countries) {
-        ctx.fillStyle =
-          highlighted.current && highlighted.current === codeFor(f)
-            ? "#eabc71"
-            : countriesInfo[codeFor(f)]
-              ? "#55b9a4"
-              : dark
-                ? "#345b67"
-                : "#416978";
-        ctx.beginPath();
-        path(f);
-        ctx.fill();
-      }
-      ctx.beginPath();
-      path(geo.borders);
-      ctx.strokeStyle = "#102f3fcc";
-      ctx.lineWidth = 0.7;
-      ctx.stroke();
-      const shade = ctx.createRadialGradient(
-        cx - r * 0.29,
-        cy - r * 0.39,
-        0,
-        cx,
-        cy,
-        r * 1.07,
-      );
-      shade.addColorStop(0, "#e0fff515");
-      shade.addColorStop(0.67, "#01112705");
-      shade.addColorStop(0.93, "#01132b73");
-      shade.addColorStop(1, "#88ffff61");
-      ctx.beginPath();
-      path(sphere);
-      ctx.fillStyle = shade;
-      ctx.fill();
-      ctx.strokeStyle = "#88d7e6";
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = dark ? "#91b0d573" : "#e4efffc0";
       ctx.stroke();
       const used: { x: number; y: number; w: number }[] = [];
       pins.forEach(({ code: id, name, center: p }, i) => {
@@ -278,6 +250,13 @@ export default function Globe({
           ctx.fill();
           ctx.strokeStyle = "#fff2d8";
           ctx.stroke();
+          return;
+        }
+        if (badges.hidden) {
+          ctx.beginPath();
+          ctx.arc(px, py, 4, 0, Math.PI * 2);
+          ctx.fillStyle = "#ff8a24";
+          ctx.fill();
           return;
         }
         const left = px < cx - 30,
@@ -322,6 +301,8 @@ export default function Globe({
         }
       });
     }
+    const refresh = () => draw();
+    node.addEventListener("redraw", refresh);
     let dragFrame = 0;
     function next() {
       clearTimeout(finish);
@@ -411,6 +392,17 @@ export default function Globe({
     const observer = new ResizeObserver(resize);
     observer.observe(node);
     let live = true;
+    node.dataset.surface = "base";
+    earthTexture(dark)
+      .then((texture) => {
+        if (!live) return;
+        photo = texture;
+        node.dataset.surface = dark ? "night" : "day";
+        draw();
+      })
+      .catch(() => {
+        if (live) node.dataset.surface = "fallback";
+      });
     detailed.then(() => {
       if (live) {
         update(countryList());
@@ -556,6 +548,7 @@ export default function Globe({
     return () => {
       live = false;
       cancelAnimationFrame(dragFrame);
+      node.removeEventListener("redraw", refresh);
       observer.disconnect();
       node.onpointerleave = null;
       cancelAnimationFrame(anim);
@@ -569,6 +562,9 @@ export default function Globe({
           null;
     };
   }, [dark]);
+  useEffect(() => {
+    ref.current?.dispatchEvent(new Event("redraw"));
+  }, [showLabels]);
   return (
     <main className="world">
       <aside>
@@ -612,7 +608,7 @@ export default function Globe({
           <CompareCities />
           <div className="worldHead">
             <small>Countries with reports</small>
-            <span>10</span>
+            <span>{pins.length}</span>
           </div>
           <div className="countryList">
             {[...pins]
@@ -644,13 +640,16 @@ export default function Globe({
           </button>
         </footer>
       </aside>
-      <article className="sky">
+      <article className={"sky " + (dark ? "night" : "day")}>
+        <div className="earthPhase">
+          {dark ? "Earth at night" : "Earth by day"}
+        </div>
         <canvas
           ref={ref}
           aria-label="Rotating world map. Drag or use arrow keys to rotate."
           tabIndex={0}
         />
-        <div className="tags" ref={labels}>
+        <div className="tags" hidden={!showLabels} ref={labels}>
           {pins.map((p) => (
             <button
               hidden
@@ -667,6 +666,14 @@ export default function Globe({
           {opening || hover || "Countries with reports"}
         </div>
         <div className="orbit">
+          <button
+            aria-label="Country labels"
+            title="Country labels"
+            aria-pressed={showLabels}
+            onClick={() => labelsOn((v) => !v)}
+          >
+            <Tags />
+          </button>
           <button
             aria-label="Zoom globe in"
             onClick={() => {

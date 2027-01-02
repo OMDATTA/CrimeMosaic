@@ -55,12 +55,7 @@ function read<T>(name: string): Promise<T> {
     );
   return cache.get(name)!;
 }
-export const fold = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
+import { fold } from "./fold";
 const cityRow = ([name, lat, lng, id]: Entry): Row => ({
   name,
   lat,

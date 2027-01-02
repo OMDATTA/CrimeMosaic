@@ -85,3 +85,28 @@ The archives differ in definitions, missingness, geography and period. We did no
 | Spatial transformer | 9.87 | 11.08 |
 
 Gamma–Poisson shrinkage uses a training-only empirical prior, with optional adjacent-cell means. The graph network combines each encoded history with a mean over adjacent cells. The transformer attends over six paired local and neighbour values with learned positions. Both train for 40 epochs with Adam, learning rate 0.01 and seed 42. The simple mean remains a strong benchmark. Small MAE gaps on one split provide limited evidence of generalisation. The experiment excludes sparsely reported locations and cannot predict individual incidents.
+
+## Study 5 · Can clustered areas stay busy next month?
+
+Use **Cluster lab → Research lab → Validation** to explore Chicago and San Francisco. The inputs are the public 2023–25 cell histories and the 2026 monthly extension. The evaluation keeps the original grid and five-report threshold. The target is the sum of visible reports or the membership of busy cells, depending on the test. The experiment is independent of the category and period currently selected in the atlas.
+
+For each monthly origin, take the cells at or above the 75th percentile of counts among retained cells. Tie inclusion can select more than one quarter. DBSCAN clusters the preceding month. The space-time variant considers three preceding months and treats two cell-months as neighbours only when both their centre distance and calendar gap satisfy the limits. Each cell-month counts once, including the point itself. Distances use a local equirectangular projection at the mean latitude of the input points. Current cluster membership in the most recent input month predicts next month's high-volume set. Score using the mean of monthly F1 values, with false positives including cells that disappear below the reporting threshold.
+
+Search radii of 900, 1,400 and 2,100 metres and minimum sizes of 3 and 5. The temporal variant also tries one- and two-month gaps. For each method choose the highest 2025 F1 across its settings. Ties keep the first setting in ascending search order. Evaluate January through November 2026 one month at a time with those settings fixed.
+
+| Test city | Carry forward all busy cells | Spatial DBSCAN | ST-DBSCAN |
+| --- | ---: | ---: | ---: |
+| Chicago | 0.840 | 0.822 | 0.841 |
+| San Francisco | 0.826 | 0.825 | 0.824 |
+
+The Chicago advantage over persistence was less than 0.001. San Francisco slightly favoured persistence. With only eleven overlapping monthly windows in each city these scores provide little evidence of a general improvement. This is a persistence study, not an incident-level risk model.
+
+### Forecasts and feature removal
+
+At each origin the model learns only from preceding months, including earlier test observations once they are available. Standardisation is fitted again on each training set. The first twelve observations provide lags. The full ridge model uses the preceding count, three-month mean, one-month change, year-ago count and sine and cosine of the calendar month. One experiment removes the seasonal terms and year-ago count. Another removes the mean and change. Choose the ridge penalty from 0.1, 1, 10 and 100 by lowest 2025 MAE separately for each feature set. The dashboard includes last month, trailing three-month mean and previous year baselines.
+
+The empirical band uses the earlier absolute one-step errors of the selected configuration, starting with the 2025 validation errors. Its width is the order statistic at rank ceil(0.9 × (n+1)), capped at n. The lower end is clipped at zero. Validation errors also informed tuning. Time dependence and selection mean that 90% coverage is a target, not a guarantee. Check observed coverage and the individual months. These counts cannot be compared directly with the 7-day and 30-day citywide experiment.
+
+### Reproduce this release
+
+Install the study packages with `python -m pip install -r requirements-data.txt`. Run `python -m scripts.validation`, then `python -m unittest discover -s tests -p test_validation.py`. The deterministic output in `public/validation.json` includes per-city input fingerprints, source URLs, the complete search, chosen parameters, monthly predictions and observed results. Use **Export evaluation** to save a city's results. Recompute after any change to either input release. Never concatenate overlapping months from the separate category archives.

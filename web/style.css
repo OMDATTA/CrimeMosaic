@@ -1065,7 +1065,43 @@ dialog[aria-label="Side by side"] {
 }
 
 @media print {
-  .privateLocation, .gpspoint, .nearAlert, .mapnote {
+  .privateLocation,
+  .gpspoint,
+  .nearAlert,
+  .mapnote {
     display: none !important;
+  }
+}
+:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+.sky :focus-visible {
+  outline-color: #efa349;
+}
+.connection {
+  position: fixed;
+  z-index: 1500;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92vw;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.recovery {
+  padding: 6vw;
+}
+@media (forced-colors: active) {
+  button {
+    border: 1px solid ButtonText;
+  }
+  button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
   }
 }

@@ -2,6 +2,8 @@
 
 <p align="center"><a href="#about-crimemosaic">About</a> · <a href="#meet-kaskr">Meet KASKr</a> · <a href="#field-guide">Field guide</a> · <a href="#how-the-analysis-works">Analysis</a> · <a href="#model-inputs-and-settings">Model settings</a> · <a href="#roadmap">Roadmap</a> · <a href="#large-files">Bring your own data</a> · <a href="#run-locally">Run locally</a> · <a href="METHODS.md">Methods</a></p>
 
+[Watch the 24-second walkthrough](docs/CrimeMosaic.mp4) · [Validation methods and results](RESEARCH.md) · [Operations](OPERATIONS.md)
+
 ## About CrimeMosaic
 
 CrimeMosaic is an interactive atlas for exploring historical crime reports. It brings together public records, local geography and spatial clustering so you can investigate **where reports concentrate, how those patterns change over time and how much the result depends on the way you draw the map**.
@@ -16,6 +18,14 @@ For example, a Chicago neighbourhood can record more reports in June even as its
 | **8 district maps** | Explore published counts across 198 areas. Five additional cities have source-linked totals for 2023 and 2024. |
 
 **Orange pins mark places.** Select a city labelled **Reports** to see which figures are available. Geographic coverage is wider than the crime datasets. A location without a report layer has no published count in this atlas.
+
+## Explore Earth by day and night
+
+Use the sun or moon button to change the globe while keeping your view. Daylight shows terrain, oceans and clouds. Night shows illuminated cities. The orange markers identify countries with report archives. Use **Country labels** to clear the labels, arrow keys to rotate and the reset button to return to the initial view. The imagery is illustrative and independent of the time of day and crime data.
+
+**Offline access.** After the first complete production load, the browser can reopen the globe, bundled public data and research dashboard without a connection. Install the app using your browser’s install option where supported. External street tiles, route requests and live services still need a connection. Local files and location fixes stay out of the offline cache.
+
+**Research.** Open **Atlas → Cluster lab → Research lab · Compare models → Validation**. Compare the latest spatial and space-time models with persistence, inspect the tuning grid and compare one-month forecasts with and without seasonal or trend features. Select a model to see its empirical uncertainty band, monthly observations and test coverage.
 
 ## Search a country by crime type
 

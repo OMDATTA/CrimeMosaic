@@ -1,3 +1,5 @@
+import { Validation } from "./Validation";
+import { useAsset } from "./useAsset";
 import { useRef, useState, useEffect } from "react";
 import { Cell, City, save, cities, fmt } from "./data";
 import type { Settings, fit } from "./experiment";
@@ -87,44 +89,6 @@ const percent = (n: number) => (100 * n).toFixed(1) + "%";
 const num = (n?: number) => (n == null ? "—" : n.toFixed(3));
 const download = (file: string, value: unknown) =>
   save(file + ".json", JSON.stringify(value, null, 2));
-function useAsset<T>(file: string) {
-  const [state, set] = useState<{ file: string; data?: T; error?: boolean }>({
-    file,
-  });
-  const [attempt, retry] = useState(0);
-  useEffect(() => {
-    let active = true;
-    set({ file });
-    fetch("/" + file)
-      .then(async (r) => {
-        if (!r.ok) throw Error();
-        if (file.endsWith(".json")) return r.json();
-        const b = Uint8Array.from(atob(await r.text()), (c) => c.charCodeAt(0));
-        return new Response(
-          new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")),
-        ).json();
-      })
-      .then((data) => {
-        if (active) set({ file, data });
-      })
-      .catch(() => {
-        if (active) set({ file, error: true });
-      });
-    return () => {
-      active = false;
-    };
-  }, [file, attempt]);
-  return {
-    data: state.file === file ? state.data : undefined,
-    loading: state.error ? (
-      <button onClick={() => retry(attempt + 1)}>
-        Archive unavailable · Retry
-      </button>
-    ) : (
-      <p role="status">Loading archive…</p>
-    ),
-  };
-}
 function Plot({
   cells,
   labels,
@@ -914,6 +878,7 @@ const tabs = [
   "Advanced settings",
   "Monthly change",
   "Forecast tests",
+  "Validation",
 ];
 export function Research(p: Props) {
   const box = useRef<HTMLDialogElement>(null);
@@ -957,6 +922,8 @@ export function Research(p: Props) {
           <Trends />
         ) : tab === 3 ? (
           <Forecast />
+        ) : tab === 4 ? (
+          <Validation initial={p.city} />
         ) : null}
       </dialog>
     </>

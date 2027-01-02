@@ -875,3 +875,88 @@
     padding: 5px 7px;
   }
 }
+
+.sky.day {
+  background: radial-gradient(
+    ellipse at 45% 34%,
+    #fafcff 0%,
+    #e4eff7 56%,
+    #cddde9 100%
+  );
+  color: #18324a;
+}
+.sky.day:before {
+  display: none;
+}
+.sky.night {
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    #132036,
+    #080f1c 64%,
+    #040912
+  );
+}
+.sky.day .hint,
+.sky.day .worldkey,
+.sky.day .orbit,
+.sky.day .orbit button {
+  background: #ffffffde;
+  color: #243a51;
+  border-color: #bacad7;
+}
+.sky .tags button {
+  border: 1px solid #ffffff55;
+  border-radius: 15px;
+  background: #0b1729e6;
+  color: #fff;
+  font-weight: 500;
+}
+.sky.day .tags button {
+  background: #fffffff2;
+  color: #132738;
+  border-color: #172e4622;
+}
+.sky .tags button:is(:hover, :focus-visible) {
+  background: #ffcf94;
+  color: #2d1a0a;
+}
+.sky.day .orbit button:hover {
+  background: #d7e6f2;
+}
+.earthPhase {
+  position: absolute;
+  top: 29px;
+  right: 24px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 1;
+}
+@media (max-width: 759px) {
+  .earthPhase {
+    top: 14px;
+    right: 12px;
+    font-size: 11px;
+  }
+}
+.orbit button[aria-pressed="false"] {
+  opacity: 0.68;
+}
+@media (max-width: 530px) {
+  .sky .hint {
+    max-width: 44%;
+    letter-spacing: 0;
+    line-height: 1.15;
+  }
+  .sky .orbit button {
+    min-width: 36px;
+  }
+}
+.sky.day .orbit button[aria-pressed="false"] {
+  color: #384d65;
+}
+.sky .tags button:focus-visible {
+  outline: 3px solid #e88624;
+  outline-offset: 3px;
+}

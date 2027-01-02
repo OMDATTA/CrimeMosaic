@@ -71,3 +71,11 @@ python -m scripts.release --offline
 ```
 
 The offline command validates bundled artifacts without refitting. A staged drift.json compares each temporal and held-block score with the current public baseline. More than 20% growth in MAE or more than 20% loss of evaluation samples stops automatic tracking and upload for review. These are operational thresholds. Inspect source changes, differences in coverage and the generated manifest before promoting data. For a managed deployment configure the worker, scheduler, database backups, alert delivery and object-store access separately.
+
+## Offline installation and production checks
+
+The production build writes a versioned service worker and a manifest of public files. HTTPS or localhost is required. After the first successful visit, wait for installation to complete before disconnecting. When an update is waiting, close the atlas tabs and reopen. Clearing site storage removes downloaded assets and saved preferences. Private imports, API responses, external tiles, live routes and query strings are excluded from the cache. GPS handling remains in memory.
+
+The deployed atlas workflow runs after successful Production deployment events and daily. It uses the deployment URL, a configured CRIMEMOSAIC_URL repository variable, or the last available Production deployment address. Configure the variable with the public HTTPS origin if the deployment URLs require sign-in. No secret is sent to the app. A failing check marks the workflow failed. Use GitHub Actions notifications for alerts. Run the same checks locally with `ATLAS_ORIGIN=http://127.0.0.1:8000 node scripts/smoke.mjs`.
+
+After promoting a monthly candidate, regenerate the validation report with `python -m scripts.validation` before running CI. The release tests verify that the input hashes, held-out totals, tuning scores and reconstructed errors agree. Schedule and deployment triggers require GitHub Actions to be enabled.

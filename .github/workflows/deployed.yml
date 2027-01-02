@@ -1,0 +1,33 @@
+name: Check deployed atlas
+on:
+  deployment_status:
+  workflow_dispatch:
+  schedule:
+    - cron: '14 3 * * *'
+permissions:
+  contents: read
+  deployments: read
+jobs:
+  production:
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Resolve last successful production release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ github.event.deployment_status.environment_url || vars.CRIMEMOSAIC_URL }}
+        run: |
+          if [ -z "$URL" ]; then
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=Production&per_page=5" --jq '.[].id'); do
+              URL=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq 'map(select(.state=="success"))[0].environment_url // empty')
+              [ -z "$URL" ] || break
+            done
+          fi
+          [[ "$URL" =~ ^https://[a-zA-Z0-9.-]+/?$ ]] || { echo "Production URL unavailable. Set CRIMEMOSAIC_URL."; exit 1; }
+          echo "ATLAS_ORIGIN=${URL%/}" >> "$GITHUB_ENV"
+      - run: node scripts/smoke.mjs

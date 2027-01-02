@@ -390,28 +390,4 @@ export function CrimeFinder({
   );
 }
 
-export function Profile({ items }: { items: [string, number | null][] }) {
-  const rows = items
-    .filter(
-      ([label, n]) =>
-        n != null &&
-        ![
-          "All published offences",
-          "Five major offences",
-          "Recorded offences",
-        ].includes(label),
-    )
-    .sort((a, b) => b[1]! - a[1]!);
-  return (
-    <div className="crimeProfile">
-      <b>Crime types in this area</b>
-      {rows.map(([label, n]) => (
-        <div key={label}>
-          <span>{label}</span>
-          <b>{fmt(n!)}</b>
-          <i style={{ width: (100 * n!) / Math.max(1, rows[0][1]!) + "%" }} />
-        </div>
-      ))}
-    </div>
-  );
-}
+export { Profile } from "./AreaList";

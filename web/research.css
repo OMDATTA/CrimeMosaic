@@ -236,3 +236,23 @@ dialog.research {
     padding: 6px 4px;
   }
 }
+.validation .rTable {
+  max-width: 100%;
+  overflow: auto;
+}
+.validation button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--teal);
+  font-weight: 700;
+}
+.validation code {
+  overflow-wrap: anywhere;
+}
+.validation select {
+  max-width: 100%;
+}
+.validation .rTable button {
+  height: auto;
+  padding: 8px;
+  white-space: normal;
+}
