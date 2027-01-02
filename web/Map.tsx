@@ -13,7 +13,7 @@ import {
   Navigation,
   ChevronRight,
 } from "lucide-react";
-import { Cell, City, cities, fmt, key, Result } from "./data";
+import { unitName, Cell, City, cities, fmt, key, Result } from "./data";
 export const colors = ["#16818d", "#e9ad32", "#e66a39", "#b7294d"];
 export const classes = ["5–9", "10–24", "25–49", "50+"];
 export const palette = [
@@ -34,6 +34,7 @@ export const shade = (n: number) =>
   colors[n < 10 ? 0 : n < 25 ? 1 : n < 50 ? 2 : 3];
 import type { useAreas } from "./places";
 type Props = {
+  scaleFactor: number;
   rankArea: string;
   focusRank: (s: string) => void;
   summary: AreaSummary[];
@@ -57,6 +58,7 @@ type Props = {
   dy: number;
 };
 export default function AtlasMap({
+  scaleFactor,
   rankArea,
   focusRank,
   summary,
@@ -760,6 +762,7 @@ export default function AtlasMap({
             map={map}
             points={points}
             city={city}
+            coarse={scaleFactor > 1}
             period={period}
             category={category}
             dx={dx}
@@ -769,8 +772,10 @@ export default function AtlasMap({
             heat={style === "heat"}
             activate={() => setStyle("heat")}
             stop={() => setGps(false)}
-            place={place}
-            tiles={tiles}
+            place={
+              scaleFactor > 1 ? () => scaleFactor + "× grid centre" : place
+            }
+            tiles={tiles && scaleFactor === 1}
           />
         </React.Suspense>
       )}
@@ -829,7 +834,7 @@ export default function AtlasMap({
               } else home();
             }}
           >
-            <option value="">Neighbourhood</option>
+            <option value="">{unitName(city)}</option>
             {areas
               .map((a) => a[0])
               .sort()

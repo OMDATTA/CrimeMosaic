@@ -10,7 +10,9 @@ import { FineGrid } from "./FineGrid";
 import { Navigator, Journey } from "./Locator";
 import { Communities, History, Quality, Pair } from "./Insights";
 import { Districts, DistrictCity } from "./Districts";
-import { cityPeriod } from "./data";
+import { resolution, coarsen } from "./resolution.mjs";
+import { packed } from "./packed";
+import { unitName, cityPeriod } from "./data";
 import { useAreas, polygon } from "./places";
 import profiles from "./profiles.json";
 import { useState, useRef, useEffect, useMemo } from "react";
@@ -151,7 +153,18 @@ function App() {
     panel.current?.scrollTo(0, 0);
   }, [mode, reset]);
   const dialog = useRef<HTMLDialogElement>(null);
-  const data = src?.data,
+  const adaptive =
+    mode === "Atlas" &&
+    (src?.origin === "Archive" || src?.origin === "Combined periods");
+  const factor = useMemo(
+    () =>
+      adaptive && src && cat ? resolution(src.data.rows, month, cat) || 1 : 1,
+    [adaptive, src, month, cat],
+  );
+  const data = useMemo(
+      () => (src ? coarsen(src.data, factor) : undefined),
+      [src, factor],
+    ),
     c = src?.city ? cities[src.city] : null;
   const months = useMemo(
     () => [...new Set(data?.rows.map((r) => r[0]))].sort(),
@@ -191,11 +204,11 @@ function App() {
   );
   const geo = useAreas(src?.city ?? null, points);
   const summary = useSummary(
-    data ?? null,
+    src?.data ?? null,
     src?.city ?? null,
     geo.areas,
     month,
-    mode === "Atlas" && src?.origin === "Archive" ? cat : "",
+    adaptive ? cat : "",
   );
   const [rankArea, focusRank] = useState("");
   useEffect(() => {
@@ -211,7 +224,8 @@ function App() {
   const profile =
     src?.city && !src.origin.startsWith("Fine") ? profiles[src.city] : null;
   const selectedName = selected ? geo.place(selected) : "";
-  const selectedArea = geo.ranked.find((a) => a.name === selectedName);
+  const selectedArea =
+    factor === 1 && geo.ranked.find((a) => a.name === selectedName);
   function applyProfile(id: City | null) {
     const params = id ? profiles[id] : { floor: 35, minimum: 4, radius: 1600 };
     setMin(params.minimum);
@@ -250,6 +264,7 @@ function App() {
     setModal(name);
   }
   function periodAge(value: string) {
+    value = value.split("..").at(-1)!;
     const [year, m] = value.split("-").map(Number);
     if (!year) return "Period unknown";
     const now = new Date();
@@ -280,6 +295,90 @@ function App() {
     bump((v) => v + 1);
     setCollapsed(false);
   }
+  function combine(span: number) {
+    if (!src) return;
+    const periods = months.slice(-span);
+    if (periods.length < 2) return;
+    const time = periods[0] + ".." + periods.at(-1);
+    install({
+      ...src,
+      origin: "Combined periods",
+      data: {
+        ...src.data,
+        hints: undefined,
+        rows: src.data.rows
+          .filter((r) => periods.includes(r[0]))
+          .map(([, i, j, k, n]) => [time, i, j, k, n]),
+      },
+    });
+    setCat(cat);
+  }
+  async function historyGrid(id: "chi" | "sf") {
+    invalidate();
+    const ticket = epoch.current;
+    setBusy("Loading historical cells…");
+    try {
+      const d = await packed<{
+        city: string;
+        dx: number;
+        dy: number;
+        series: {
+          period: string;
+          cells: [number, number, number][];
+          excluded: number;
+        }[];
+      }>(id + "-history");
+      const update = await fetch("/history-updates.json");
+      if (update.ok) {
+        const extra = (await update.json())[id] as typeof d.series;
+        if (Array.isArray(extra))
+          for (const row of extra) {
+            if (
+              row.period > d.series.at(-1)!.period &&
+              row.cells.length &&
+              row.cells.every(
+                ([i, j, n]) =>
+                  Number.isInteger(i) &&
+                  Number.isInteger(j) &&
+                  Number.isInteger(n) &&
+                  n >= 5,
+              )
+            )
+              d.series.push(row);
+          }
+      }
+      if (ticket !== epoch.current) return;
+      if (d.city !== id || !d.series.length) throw Error();
+      install({
+        city: id,
+        name: cities[id].name,
+        origin: "Monthly history",
+        data: {
+          dx: d.dx,
+          dy: d.dy,
+          excluded: d.series.reduce((sum, s) => sum + s.excluded, 0),
+          rows: d.series.flatMap((s) =>
+            s.cells.map(
+              ([i, j, n]): [string, number, number, string, number] => [
+                s.period,
+                i,
+                j,
+                "Combined reports",
+                n,
+              ],
+            ),
+          ),
+        },
+      });
+    } catch {
+      if (ticket === epoch.current)
+        setErr(
+          "Monthly history unavailable. The current archive is still open.",
+        );
+    } finally {
+      if (ticket === epoch.current) setBusy("");
+    }
+  }
   async function sample(id: City, linked = false, category = "", when = "") {
     invalidate();
     const ticket = epoch.current;
@@ -295,8 +394,8 @@ function App() {
           origin: "Archive",
         });
         if (
-          category &&
-          d.rows.some((r) => r[0] === when && r[3] === category)
+          when &&
+          d.rows.some((r) => r[0] === when && (!category || r[3] === category))
         ) {
           setCat(category);
           setMonth(when);
@@ -476,6 +575,7 @@ function App() {
       duplicates: data?.duplicates,
       conflicts: data?.conflicts,
       source: c?.link || "Local",
+      gridScale: factor,
       origin: src?.origin,
       month,
       previous: hasPrior ? previous : null,
@@ -744,25 +844,28 @@ function App() {
               {src && (
                 <>
                   <Workspace url={archiveLink} />
-                  {src.city && mode === "Atlas" && (
-                    <FineGrid
-                      key={src.city}
-                      city={src.city}
-                      period={month}
-                      active={src.origin.startsWith("Fine")}
-                      back={() => sample(src.city!)}
-                      installGrid={(data, label, period) => {
-                        install({
-                          data,
-                          name: src.name,
-                          city: src.city,
-                          origin: label,
-                        });
-                        setMonth(period);
-                        setFloor(5);
-                      }}
-                    />
-                  )}
+                  {src.city &&
+                    mode === "Atlas" &&
+                    src.origin !== "Monthly history" &&
+                    src.origin !== "Combined periods" && (
+                      <FineGrid
+                        key={src.city}
+                        city={src.city}
+                        period={month}
+                        active={src.origin.startsWith("Fine")}
+                        back={() => sample(src.city!)}
+                        installGrid={(data, label, period) => {
+                          install({
+                            data,
+                            name: src.name,
+                            city: src.city,
+                            origin: label,
+                          });
+                          setMonth(period);
+                          setFloor(5);
+                        }}
+                      />
+                    )}
                   <div id="signals" />
                   <div className="filters">
                     {current}
@@ -782,6 +885,99 @@ function App() {
                       ))}
                     </select>
                   </div>
+                  {mode === "Atlas" &&
+                    src.city &&
+                    (adaptive || src.origin === "Monthly history") && (
+                      <div className="availability">
+                        <strong>
+                          {src.origin === "Monthly history"
+                            ? "Visible cells only · all types"
+                            : factor > 1
+                              ? factor + "× wider cells · approximate"
+                              : "Original grid"}
+                        </strong>
+                        <small>
+                          {period(month)} ·{" "}
+                          {fmt(points.reduce((s, p) => s + p.count, 0))} mapped
+                          of {fmt(n)}{" "}
+                          {src.origin === "Monthly history"
+                            ? "retained"
+                            : "reports"}{" "}
+                          · {unitName(src.city)} by cell centre
+                        </small>
+                        {factor > 1 && (
+                          <small>
+                            Grouped before the five-report cutoff. Area counts
+                            use the original cell centres.
+                          </small>
+                        )}
+                        {src.origin === "Archive" && (
+                          <small>
+                            {periodAge(month)} ·{" "}
+                            {n
+                              ? Math.round(
+                                  (100 *
+                                    points.reduce((s, p) => s + p.count, 0)) /
+                                    n,
+                                ) + "% of records visible on grid"
+                              : "No records"}
+                          </small>
+                        )}
+                        {src.origin === "Monthly history" && (
+                          <small>
+                            Small cells omitted. No category breakdown. Overlaps
+                            the category archive.
+                          </small>
+                        )}
+                        {geo.unavailable && (
+                          <small role="alert">
+                            Boundaries could not load. Reload to retry.
+                          </small>
+                        )}
+                        {src.origin === "Archive" &&
+                          cat &&
+                          months.length > 1 && (
+                            <>
+                              {months.length > 3 && (
+                                <button onClick={() => combine(3)}>
+                                  Combine latest 3 periods
+                                </button>
+                              )}
+                              <button onClick={() => combine(months.length)}>
+                                Combine all {months.length} periods ·{" "}
+                                {period(months[0])} – {period(months.at(-1)!)}
+                              </button>
+                            </>
+                          )}
+                        {src.origin === "Archive" &&
+                          (src.city === "chi" || src.city === "sf") && (
+                            <button
+                              disabled={!!busy}
+                              onClick={() =>
+                                historyGrid(src.city as "chi" | "sf")
+                              }
+                            >
+                              Monthly history · all types
+                            </button>
+                          )}
+                        {src.origin !== "Archive" && (
+                          <button
+                            onClick={() =>
+                              sample(
+                                src.city!,
+                                false,
+                                cat === "Combined reports" ? "" : cat,
+                                src.origin === "Combined periods"
+                                  ? month.split("..")[1]
+                                  : "",
+                              )
+                            }
+                          >
+                            Back to category archive
+                          </button>
+                        )}
+                      </div>
+                    )}
                   {summary.length > 0 && (
                     <AreaList
                       key={cat + month}
@@ -794,10 +990,12 @@ function App() {
                   {mode === "Atlas" &&
                     cat &&
                     !summary.length &&
+                    !geo.unavailable &&
                     !points.length && (
                       <p role="status">
-                        No cell or mapped area has five matching reports. Try a
-                        different category or period.
+                        {n === 0
+                          ? "No matching records in this period."
+                          : "No qualifying map for this selection. Try combining periods or select another category."}
                       </p>
                     )}
                   {mode !== "Atlas" && (
@@ -827,7 +1025,11 @@ function App() {
                   <div className="metric">
                     <div>
                       <small>
-                        {annual ? "Mapped FIR sample" : "Reported records"}
+                        {src.origin === "Monthly history"
+                          ? "Visible reports"
+                          : annual
+                            ? "Mapped FIR sample"
+                            : "Reported records"}
                       </small>
                       <strong>{fmt(n)}</strong>
                     </div>
@@ -906,71 +1108,77 @@ function App() {
                         ))}
                       </section>
                       <section>
-                        {!summary.length && geo.ranked.length > 0 && (
-                          <>
-                            <h2>
-                              {src.city === "lon"
-                                ? "Boroughs · partial coverage"
-                                : src.city === "blr"
-                                  ? "BBMP wards"
-                                  : "Neighbourhoods"}{" "}
-                              · {geo.ranked.length}
-                            </h2>
-                            <p>
-                              By mapped reports. Select an area to inspect its
-                              busiest cell.
-                            </p>
-                            <input
-                              className="areaFilter"
-                              aria-label="Filter neighbourhoods"
-                              placeholder={
-                                src.city === "blr"
-                                  ? "Ward name or number"
-                                  : "Search by area name"
-                              }
-                              value={areaFilter}
-                              onChange={(e) => filterAreas(e.target.value)}
-                            />
-                            <div className="areaRanks">
-                              {geo.ranked
-                                .filter((a) =>
-                                  a.name
-                                    .toLowerCase()
-                                    .includes(areaFilter.trim().toLowerCase()),
-                                )
-                                .map(({ name, cells, count }) => (
-                                  <button
-                                    key={name}
-                                    className="cell"
-                                    aria-pressed={name === selectedName}
-                                    onClick={() => {
-                                      select({ ...cells[0] });
-                                      if (innerWidth < 760) setCollapsed(true);
-                                    }}
-                                  >
-                                    <span>{name}</span>
-                                    <b>{fmt(count)}</b>
-                                    <ChevronRight />
-                                    <em
-                                      style={{
-                                        width:
-                                          (count / geo.ranked[0].count) * 100 +
-                                          "%",
+                        {factor === 1 &&
+                          !summary.length &&
+                          geo.ranked.length > 0 && (
+                            <>
+                              <h2>
+                                {src.city === "lon"
+                                  ? "Boroughs · partial coverage"
+                                  : src.city === "blr"
+                                    ? "BBMP wards"
+                                    : unitName(src.city)}{" "}
+                                · {geo.ranked.length}
+                              </h2>
+                              <p>
+                                By mapped reports. Select an area to inspect its
+                                busiest cell.
+                              </p>
+                              <input
+                                className="areaFilter"
+                                aria-label="Filter neighbourhoods"
+                                placeholder={
+                                  src.city === "blr"
+                                    ? "Ward name or number"
+                                    : "Search by area name"
+                                }
+                                value={areaFilter}
+                                onChange={(e) => filterAreas(e.target.value)}
+                              />
+                              <div className="areaRanks">
+                                {geo.ranked
+                                  .filter((a) =>
+                                    a.name
+                                      .toLowerCase()
+                                      .includes(
+                                        areaFilter.trim().toLowerCase(),
+                                      ),
+                                  )
+                                  .map(({ name, cells, count }) => (
+                                    <button
+                                      key={name}
+                                      className="cell"
+                                      aria-pressed={name === selectedName}
+                                      onClick={() => {
+                                        select({ ...cells[0] });
+                                        if (innerWidth < 760)
+                                          setCollapsed(true);
                                       }}
-                                    />
-                                  </button>
-                                ))}
-                            </div>
-                            <p>
-                              {fmt(
-                                points.reduce((n, p) => n + p.count, 0) -
-                                  geo.ranked.reduce((n, p) => n + p.count, 0),
-                              )}{" "}
-                              mapped reports outside matched areas. Each cell is
-                              assigned by its centre.
-                            </p>
-                          </>
-                        )}
+                                    >
+                                      <span>{name}</span>
+                                      <b>{fmt(count)}</b>
+                                      <ChevronRight />
+                                      <em
+                                        style={{
+                                          width:
+                                            (count / geo.ranked[0].count) *
+                                              100 +
+                                            "%",
+                                        }}
+                                      />
+                                    </button>
+                                  ))}
+                              </div>
+                              <p>
+                                {fmt(
+                                  points.reduce((n, p) => n + p.count, 0) -
+                                    geo.ranked.reduce((n, p) => n + p.count, 0),
+                                )}{" "}
+                                mapped reports outside matched areas. Each cell
+                                is assigned by its centre.
+                              </p>
+                            </>
+                          )}
                         <h2>Highest cell counts</h2>
                         {points.slice(0, 5).map((p) => (
                           <button
@@ -1332,13 +1540,17 @@ function App() {
           <article>
             {src && (
               <AtlasMap
+                scaleFactor={factor}
                 rankArea={rankArea}
                 focusRank={focusRank}
                 summary={summary}
                 typesFor={typesFor}
                 period={month}
                 category={cat}
-                fine={src.origin.startsWith("Fine")}
+                fine={
+                  src.origin.startsWith("Fine") ||
+                  src.origin === "Monthly history"
+                }
                 archiveLink={archiveLink}
                 {...{
                   city: src.city,
@@ -1352,8 +1564,8 @@ function App() {
                   reset,
                   geo,
                   hint,
-                  dx: src.data.dx,
-                  dy: src.data.dy,
+                  dx: data!.dx,
+                  dy: data!.dy,
                 }}
               />
             )}
@@ -1409,7 +1621,10 @@ function App() {
                   <TypeBars
                     types={typesFor(selected)}
                     total={selected.count}
-                    combined={!!src?.origin.startsWith("Fine")}
+                    combined={
+                      !!src?.origin.startsWith("Fine") ||
+                      src?.origin === "Monthly history"
+                    }
                   />
                 )}
                 <span>
@@ -1450,7 +1665,12 @@ function App() {
                 </button>
                 <div>
                   <small>
-                    {src.origin} · {annual ? "annual" : "monthly"}
+                    {src.origin} ·{" "}
+                    {month.includes("..")
+                      ? "range"
+                      : annual
+                        ? "annual"
+                        : "monthly"}
                   </small>
                   <b>{period(month)}</b>
                 </div>

@@ -14,3 +14,6 @@
 !mosaic/
 !mosaic/*.py
 **/__pycache__/
+
+!scripts/
+!scripts/coverage.mjs

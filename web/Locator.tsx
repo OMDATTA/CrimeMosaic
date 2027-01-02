@@ -234,6 +234,7 @@ export function Navigator({
   const current = area || city || region;
   const id = city?.id || "";
   const [preview, setPreview] = useState({ label: "", time: "" });
+  const [mapOnly, expandMap] = useState(false);
   const [matched, match] = useState(false);
   useEffect(() => {
     let active = true;
@@ -594,8 +595,15 @@ export function Navigator({
       });
   }
   return (
-    <main className="journey">
+    <main className={mapOnly ? "journey compact" : "journey"}>
       <aside>
+        <button
+          className="handle"
+          aria-expanded={!mapOnly}
+          onClick={() => expandMap(!mapOnly)}
+        >
+          {mapOnly ? "Show places and crimes" : "Expand map"}
+        </button>
         <div className="trail">
           <button onClick={exit}>Globe</button>
           <button onClick={() => change({ country })}>{country.name}</button>

@@ -1,0 +1,24 @@
+name: Stage monthly map history
+on:
+  schedule:
+    - cron: '27 5 8 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_refresh.py
+      - run: python -m scripts.refresh_history
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monthly-history-candidate
+          path: candidate/history-updates.json
+          if-no-files-found: error
+          retention-days: 45

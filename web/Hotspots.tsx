@@ -1,3 +1,5 @@
+import { resolution, coarsen } from "./resolution.mjs";
+import { RankedLayer, useSummary } from "./AreaHeat";
 import { matchLabel } from "./CrimeFinder";
 import { useAreas } from "./places";
 import { useMemo, useState, useEffect, useRef, type RefObject } from "react";
@@ -252,28 +254,49 @@ export function CityHeat({
   useEffect(() => {
     if (data) preview({ label: category, time });
   }, [category, time, data, preview]);
-  const types = useTypes(data, time, category);
+  const size = useMemo(
+    () => (data ? resolution(data.rows, time, category) : 1),
+    [data, time, category],
+  );
+  const mapped = useMemo(
+    () => (data ? coarsen(data, size) : undefined),
+    [data, size],
+  );
+  const types = useTypes(mapped, time, category);
   const categories = useMemo(
     () =>
       [
         ...new Set(
           data?.rows
-            .filter((r) => r[0] === time && (r[4] >= 5 || r[3] === category))
+            .filter((r) => r[0] === time && r[3] && r[3] !== "(Null)")
             .map((r) => r[3]),
         ),
       ].sort(),
     [data, time, category],
   );
   const points = useMemo(
-    () => (data && enabled ? grid(data, time, category) : []),
-    [data, time, category, enabled],
+    () => (mapped && enabled ? grid(mapped, time, category) : []),
+    [mapped, time, category, enabled],
   );
   const result = useMemo(
     () =>
-      data && points.length ? surface(points, data.dx, data.dy, 0, true) : null,
-    [points, data],
+      mapped && points.length
+        ? surface(points, mapped.dx, mapped.dy, 0, true)
+        : null,
+    [points, mapped],
   );
-  const { place } = useAreas(city, result?.peaks ?? []);
+  const { place, areas } = useAreas(city, result?.peaks ?? []);
+  const summary = useSummary(
+    data ?? null,
+    city,
+    areas,
+    time,
+    enabled && !size ? category : "",
+  );
+  const [district, selectDistrict] = useState("");
+  useEffect(() => {
+    selectDistrict("");
+  }, [category, time]);
   const focus = (p: Peak) => {
     pick(p);
     const m = map.current;
@@ -281,12 +304,12 @@ export function CityHeat({
   };
   useEffect(() => {
     const m = map.current;
-    if (!m || !result || !data) return;
+    if (!m || !result || !mapped) return;
     const layer = L.layerGroup().addTo(m);
     heatLayer(
       points,
-      data.dx,
-      data.dy,
+      mapped.dx,
+      mapped.dy,
       layer,
       cities[city].country === "India",
       result.widths,
@@ -295,7 +318,7 @@ export function CityHeat({
     return () => {
       layer.remove();
     };
-  }, [result, data, city, dark, map, points]);
+  }, [result, mapped, city, dark, map, points]);
   useEffect(() => {
     const m = map.current;
     if (!m || !result) return;
@@ -313,6 +336,15 @@ export function CityHeat({
   if (!data) return null;
   return (
     <>
+      {summary.length > 0 && (
+        <RankedLayer
+          map={map}
+          summary={summary}
+          selected={district}
+          choose={selectDistrict}
+          category={category}
+        />
+      )}
       <div className="heatDock">
         <button
           aria-pressed={enabled}
@@ -353,6 +385,7 @@ export function CityHeat({
                 <option key={c}>{c}</option>
               ))}
             </select>
+            {size > 1 && <small>{size}× grid</small>}
             {result ? (
               <button
                 className="topPeak"
@@ -362,7 +395,7 @@ export function CityHeat({
                 #1
               </button>
             ) : (
-              <small>No visible cells</small>
+              <small>{summary.length ? "Areas only" : "Limited data"}</small>
             )}
           </>
         )}
@@ -373,7 +406,11 @@ export function CityHeat({
           peaks={result.peaks}
           types={types(picked)}
           time={time}
-          location={place(picked) || cities[city].name}
+          location={
+            size > 1
+              ? size + "× grid centre"
+              : place(picked) || cities[city].name
+          }
           select={focus}
           close={() => pick(undefined)}
         />

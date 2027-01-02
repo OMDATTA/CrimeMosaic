@@ -98,6 +98,70 @@ try {
   await p.getByRole("button", { name: "Rank districts" }).click();
   await p.locator(".districtRow").first().waitFor();
   assert.equal(await p.getByLabel("District measure").inputValue(), "1");
+  await open("United States", "Stalking");
+  await p.locator(".crimeState").filter({ hasText: "Illinois" }).click();
+  const stalk = p
+    .locator(".crimeResult")
+    .filter({ hasText: "Chicago" })
+    .first();
+  assert.match(await stalk.innerText(), /8× wider grid/);
+  await stalk.click();
+  await p.locator("img.leaflet-image-layer").waitFor();
+  assert.match(await p.locator(".availability").innerText(), /8× wider/);
+  await p.getByLabel("Category", { exact: true }).selectOption("Kidnapping");
+  await p.getByText(/No qualifying map/).waitFor();
+  await p.getByRole("button", { name: /Combine all 6/ }).click();
+  await p.getByText("Combined periods", { exact: false }).first().waitFor();
+  assert.equal(
+    await p.getByLabel("Category", { exact: true }).inputValue(),
+    "Kidnapping",
+  );
+  await p.getByText("Back to category archive").click();
+  await p.getByText("Monthly history · all types").click();
+  await p.getByText(/Visible cells only/).waitFor();
+  assert.ok(
+    (await p.getByLabel("Month", { exact: true }).locator("option").count()) >=
+      36,
+  );
+  const updates = JSON.parse(
+    readFileSync("public/history-updates.json", "utf8"),
+  );
+  assert.equal(
+    await p.getByLabel("Month", { exact: true }).inputValue(),
+    updates.chi.at(-1)?.period ?? "2025-12",
+  );
+  await p.locator("img.leaflet-image-layer").waitFor();
+  await p.getByLabel("Month", { exact: true }).selectOption("2025-12");
+  await p.locator("img.leaflet-image-layer").waitFor();
+  console.log("Sparse cells, combined periods and history passed");
+  await open("India", "हत्या");
+  await p.locator(".crimeState").filter({ hasText: "Karnataka" }).click();
+  await p
+    .locator(".crimeResult")
+    .filter({ hasText: "Mysuru" })
+    .filter({ has: p.getByText("Murder", { exact: true }) })
+    .click();
+  await p.locator(".rankHeat .crimeList button").first().waitFor();
+  await p.getByRole("button", { name: "Districts", exact: true }).waitFor();
+  await open("India", "সাইবার");
+  await p.getByText(/86,420 registered cases/).waitFor();
+  await p.getByLabel("Cybercrime reporting year").selectOption("0");
+  await p.getByText(/52,974 registered cases/).waitFor();
+  await p.locator(".regional summary").last().click();
+  await p.locator(".rateRow").first().waitFor();
+  assert.equal(await p.locator(".rateRow").count(), 19);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.getByRole("button", { name: "Expand map", exact: true }).click();
+  await p.getByRole("button", { name: "Show places and crimes" }).click();
+  await p.getByLabel("Search crime type", { exact: true }).fill("চুরি");
+  await p
+    .locator(".crimeResult")
+    .filter({ hasText: "Theft Property Crimes" })
+    .waitFor();
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  console.log("Taluk fallback, Indian statistics and mobile controls passed");
   assert.deepEqual(errors, []);
   console.log("Berlin preview and category handoff passed");
 } finally {

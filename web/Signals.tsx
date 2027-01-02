@@ -332,6 +332,7 @@ function RoutePanel({
   );
 }
 type Props = {
+  coarse: boolean;
   typesFor: (p: Cell) => [string, number][];
   combined: boolean;
   selected: boolean;
@@ -352,6 +353,7 @@ type Props = {
   tiles: boolean;
 };
 export default function Signals({
+  coarse,
   typesFor,
   combined,
   selected,
@@ -389,7 +391,7 @@ export default function Signals({
   useEffect(() => {
     let live = true;
     set(undefined);
-    if (city === "chi")
+    if (city === "chi" && !coarse)
       packed<Context>("context-chi")
         .then((c) => {
           if (live) set(c);
@@ -398,7 +400,7 @@ export default function Signals({
     return () => {
       live = false;
     };
-  }, [city]);
+  }, [city, coarse]);
   const result = useMemo(
     () => surface(points, dx, dy, width, adaptive),
     [points, dx, dy, width, adaptive],

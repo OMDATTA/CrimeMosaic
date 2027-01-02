@@ -165,3 +165,74 @@
     font-size: 16px;
   }
 }
+.availability,
+.regional details {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.availability small {
+  display: block;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted);
+}
+.availability button,
+.regional summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 600;
+  white-space: normal;
+  height: auto;
+  padding: 7px 0;
+  text-align: left;
+}
+.availability button {
+  display: block;
+}
+.regional .inmap {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+}
+.rateRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.crimeResult .sourceFamily {
+  color: var(--teal);
+}
+@media (max-width: 759px) {
+  .journey.compact .trail {
+    display: none;
+  }
+  .journey.compact aside {
+    height: 44px;
+  }
+  .journey .crimeSearch input {
+    font-size: 16px;
+    min-width: 0;
+  }
+  .journey .crimeSearch button,
+  .journey .trail button,
+  .availability button {
+    min-height: 44px;
+  }
+  .journey .trail {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .journey .trail button {
+    flex-shrink: 0;
+  }
+  .journey .crimeList {
+    max-height: 26dvh;
+  }
+}

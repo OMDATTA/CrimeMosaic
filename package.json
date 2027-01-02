@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build",
-    "dev": "vite",
-    "test": "node tests/browser.mjs && node tests/explorer.mjs && node tests/research.mjs && node tests/signals.mjs && node tests/location.mjs && node tests/hotspots.mjs && node tests/crime-search.mjs"
+    "build": "node scripts/coverage.mjs && tsc --noEmit && vite build",
+    "dev": "node scripts/coverage.mjs && vite",
+    "test": "node tests/coverage.mjs && node tests/browser.mjs && node tests/explorer.mjs && node tests/research.mjs && node tests/signals.mjs && node tests/location.mjs && node tests/hotspots.mjs && node tests/crime-search.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "5.2.8",

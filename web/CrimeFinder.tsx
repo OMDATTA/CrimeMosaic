@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
+import { Regional } from "./Regional";
 import { Search, ArrowUpRight, ChevronDown } from "lucide-react";
-import { cities, City, Data, period, fmt } from "./data";
+import { cities, City, unitName, period, fmt } from "./data";
 import { districtCities, DistrictCity } from "./Districts";
 import { packed } from "./packed";
 import "./crimeFinder.css";
 
 type Option = {
+  badge?: string;
   region: string;
   city: string;
   label: string;
@@ -23,17 +25,53 @@ const norm = (s: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim();
 const aliases = [
-  ["theft", "larceny", "stolen", "hurto", "vol"],
-  ["homicide", "murder", "homicidios"],
-  ["burglary", "burglaries", "introduction"],
-  ["robbery", "robo", "vols qualifies"],
-  ["drug", "narcotic"],
-  ["cybercrime", "cyber crime"],
-  ["assault", "bodily harm"],
+  ["theft", "larceny", "stolen", "hurto", "vol", "चोरी", "চুরি"],
+  ["homicide", "murder", "homicidios", "हत्या", "খুন", "হত্যা"],
+  ["burglary", "burglaries", "cambriolage", "introduction"],
+  ["robbery", "robberies", "robo", "vols qualifies", "डकैती", "ডাকাতি"],
+  ["drugs", "drug", "narcotics", "narcotic", "মাদক"],
+  ["cybercrime", "cyber crime", "cyber", "साइबर", "সাইবার"],
+  ["assault", "bodily harm", "battery"],
+  ["fraud", "cheating", "धोखाधड़ी", "প্রতারণা"],
+  ["kidnapping", "abduction", "अपहरण", "অপহরণ"],
 ];
+export function canonical(s: string) {
+  const term = norm(s);
+  return (
+    aliases.find((words) => words.some((w) => norm(w) === term))?.[0] || term
+  );
+}
+const families: [string, RegExp][] = [
+  [
+    "Other records",
+    /non criminal|missing person|accident|lost property|traffic collision/,
+  ],
+  ["Cybercrime", /cyber|online|identity theft/],
+  ["Vehicle crime", /vehicle|vehicule|automobile|auto theft|car theft/],
+  ["Sexual offences", /sexual|rape|modesty|pocso/],
+  ["Domestic violence", /domestic|dowry/],
+  ["Financial crime", /fraud|forgery|counterfeit|cheating/],
+  [
+    "Violent crime",
+    /murder|homicid|robber|assault|battery|bodily harm|robo|vols qualifies|lesiones|kidnap|abduction/,
+  ],
+  [
+    "Property crime",
+    /theft|burgl|larceny|property|vandalism|stolen|hurto|mefait|introduction/,
+  ],
+  ["Drugs", /drug|narcotic/],
+  ["Weapons", /weapon|firearm/],
+  ["Public order", /disorder|public order|riot/],
+  ["Child protection", /child|minor/],
+];
+function family(label: string) {
+  return (
+    families.find(([, r]) => r.test(norm(label)))?.[0] || "Source category"
+  );
+}
 export const pretty = (s: string) =>
   s
     .replaceAll("_", " ")
@@ -42,15 +80,15 @@ export const pretty = (s: string) =>
     .replace("Ipc", "IPC");
 function matches(label: string, q: string) {
   const name = norm(label);
-  if (name.includes(q)) return true;
+  if (name.includes(q) || norm(family(label)) === q) return true;
   return aliases.some(
     (group) =>
-      group.includes(q) &&
+      group[0] === canonical(q) &&
       group.some((word) => (" " + name + " ").includes(" " + word + " ")),
   );
 }
 export function matchLabel(labels: string[], query: string) {
-  const q = norm(query);
+  const q = canonical(query);
   if (!q) return "";
   const exact = labels.find((l) => norm(l) === q);
   if (exact) return exact;
@@ -90,19 +128,41 @@ async function catalog(code: string) {
         );
       }),
     );
+  type Index = Record<string, [string, string, number, boolean][]>;
+  const needGrid = Object.values(groups).some((items) =>
+    items.some((i) => Object.hasOwn(cities, i[3])),
+  );
+  const index = needGrid
+    ? fetch("/coverage.json").then(async (res) => {
+        if (!res.ok) throw Error();
+        return (await res.json()) as Index;
+      })
+    : null;
   for (const [region, items] of Object.entries(groups))
     for (const [city, , , id] of items) {
       if (!id) continue;
       if (Object.hasOwn(cities, id))
         jobs.push(
-          packed<Data>("data/" + id).then((data) => {
-            const latest = new Map<string, string>();
-            for (const [t, , , label] of data.rows)
-              if (label && label !== "(Null)" && t > (latest.get(label) || ""))
-                latest.set(label, t);
-            latest.forEach((time, label) =>
-              options.push({ region, city, label, time, id, kind: "grid" }),
-            );
+          index!.then((data) => {
+            for (const [label, time, size, areas] of data[id]) {
+              const badge =
+                size === 1
+                  ? "Heatmap"
+                  : size
+                    ? size + "× wider grid"
+                    : areas
+                      ? unitName(id as City) + " only"
+                      : "Limited · totals only";
+              options.push({
+                region,
+                city,
+                label,
+                time,
+                id,
+                kind: "grid",
+                badge,
+              });
+            }
           }),
         );
       if (Object.hasOwn(districtCities, id))
@@ -145,7 +205,7 @@ export function CrimeFinder({
   const [ready, set] = useState<Awaited<ReturnType<typeof catalog>>>(),
     [attempt, retry] = useState(0),
     [browse, show] = useState(false);
-  const q = norm(search.q);
+  const q = canonical(search.q);
   useEffect(() => {
     let live = true;
     if (!saved.has(code)) saved.set(code, catalog(code));
@@ -203,6 +263,7 @@ export function CrimeFinder({
       >
         <span>
           <b>{o.label}</b>
+          <small className="sourceFamily">{family(o.label)}</small>
           <small>
             {o.kind === "national"
               ? city
@@ -210,9 +271,7 @@ export function CrimeFinder({
                 : scope
                   ? scope + " · districts"
                   : "India · states & districts"
-              : o.city +
-                " · " +
-                (o.kind === "grid" ? "heatmap" : "districts")}{" "}
+              : o.city + " · " + (o.badge || "Districts")}{" "}
             · {period(o.time)}
           </small>
         </span>
@@ -234,6 +293,7 @@ export function CrimeFinder({
         <input
           type="search"
           aria-label="Search crime type"
+          list="known-types"
           placeholder="Theft, robbery, assault…"
           value={search.q}
           onChange={(e) => {
@@ -242,6 +302,12 @@ export function CrimeFinder({
           }}
         />
       </label>
+      <datalist id="known-types">
+        {[...new Set([...labels, ...labels.map(family)])].map((l) => (
+          <option key={l} value={l} />
+        ))}
+      </datalist>
+      {!scope && !city && <Regional code={code} q={q} />}
       {ready?.partial && (
         <button onClick={() => retry(attempt + 1)}>
           Some sources unavailable · Retry
@@ -315,8 +381,7 @@ export function CrimeFinder({
           })}
           {!!filtered.length && (
             <small>
-              Choose a source to rank places by recorded counts. Dates and
-              definitions vary.
+              Groups guide search only. Source definitions and dates vary.
             </small>
           )}
         </>

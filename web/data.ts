@@ -114,8 +114,13 @@ export const cityPeriod = (id: City) =>
     : id === "chi"
       ? "Jan–Jun 2024"
       : "May–Jun 2024";
-export const hasOutlines = (id: City) =>
-  ["ny", "la", "blr", "bri", "chi", "sf", "mtl", "lon", "ba"].includes(id);
+export const hasOutlines = (id: City) => Object.hasOwn(cities, id);
+export const unitName = (id: City | null) =>
+  id && ["bel", "kal", "hub", "mng", "mys"].includes(id)
+    ? "Taluks"
+    : id && ["bir", "car", "lee", "blr"].includes(id)
+      ? "Wards"
+      : "Areas";
 export type Row = [string, number, number, string, number];
 export type Data = {
   rows: Row[];
@@ -149,17 +154,20 @@ export type Result = {
 };
 export type Report = { dbscan: Result; kmeans: Result };
 export const fmt = (n: number) => n.toLocaleString("en-US");
-export const period = (s: string) =>
-  s.length === 4
-    ? s
-    : s
-      ? new Date(s + "-01T12:00:00Z").toLocaleDateString("en-GB", {
-          month: "short",
-          year: "numeric",
-          timeZone: "UTC",
-        })
-      : "—";
+export const period = (s: string): string =>
+  s.includes("..")
+    ? s.split("..").map(period).join(" – ")
+    : s.length === 4
+      ? s
+      : s
+        ? new Date(s + "-01T12:00:00Z").toLocaleDateString("en-GB", {
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          })
+        : "—";
 export function offset(m: string, delta: number) {
+  if (m.includes("..")) return "";
   if (m.length === 4) return String(Number(m) + delta);
   const d = new Date(m + "-01T00:00Z");
   d.setUTCMonth(d.getUTCMonth() + delta);

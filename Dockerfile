@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY web web
 COPY public public
+COPY scripts/coverage.mjs scripts/coverage.mjs
 COPY index.html tsconfig.json ./
 RUN npm run build
 FROM python:3.12-slim

@@ -6,6 +6,7 @@
     "jsx": "react-jsx",
     "allowSyntheticDefaultImports": true,
     "strict": true,
+    "allowJs": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "noEmit": true

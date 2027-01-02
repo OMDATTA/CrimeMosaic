@@ -155,3 +155,23 @@ The automatic bandwidth minimises absolute leave-one-cell-out error on a determi
 The local Gi* statistic includes the focal cell and observed neighbours within two grid units. Positive scores use a two-sided normal approximation, other scores receive p = 1. Benjamini–Hochberg adjustment covers visible cells in this selection. The purple threshold is exploratory. Suppression, spatial dependence and repeated filter changes limit inference. Missing cells are unknown.
 
 Routes are sampled at segment midpoints after subdivision to at most 20 metres. Haversine lengths weight the reported cell mean over observed portions only. Coverage uses total route length as denominator. Overlapping peak radii count a travelled segment once. Routes with little overlap with mapped cells are difficult to compare. No field estimates the probability of harm. The bundled driving example uses OSRM and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+## Adaptive category maps
+
+The country index uses each original category's latest matching period. Category families and English, Hindi and Bengali aliases aid discovery without merging source counts. Unrecognised labels keep their original names. The interface does not infer legal equivalence across jurisdictions.
+
+The atlas tests square blocks of 1, 2, 4 and 8 original cells per side. It divides the signed grid indices by the factor and rounds down, summing counts before checking the minimum of five. The first resolution with a qualifying cell wins. The scale is relative to the selected layer. Areas are assigned independently using original cell centres, including when no grid qualifies. Unmatched centres are omitted from area rankings. A wider cell can straddle several areas. Combined ranges sum available periods only. The five-report rule on category grids is a display rule. Underlying downloadable category archives can contain smaller counts.
+
+### Added boundary coverage
+
+- Birmingham, Leeds and Cardiff use simplified December 2023 ward boundaries from [Justice for Tenants](https://github.com/Justice-For-Tenants/uk-administrative-boundaries/tree/main/docs/2023/december). Source: Office for National Statistics licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains OS data © Crown copyright and database right 2024 and 2025.
+- Belagavi, Hubballi–Dharwad, Kalaburagi, Mysuru and Mangaluru use subdistricts from [One Health ARTPARK's Karnataka collection](https://github.com/One-Health-ARTPARK/geography-data/tree/main/output/maps/subregions), based on KGIS and LGD. District identifiers in that order are 527, 536, 538, 545 and 534. These are taluks. Names and boundaries may differ from those in the reporting year.
+- For these eight archives the extract retains polygons containing at least one archived cell centre. Karnataka geometries were simplified with Shapely coverage simplification at 0.0015 degrees. Coordinates were rounded to six decimals. These are reference areas with partial sampling, not citywide statistics.
+
+### India and longitudinal data
+
+The [Ministry of Home Affairs annexure of 17 March 2026](https://www.pib.gov.in/newsite/archiveContent.aspx?lang=2&reg=48&relid=286175) supplies the 36 state and UT cybercrime series. The three annual sums are checked against the published totals. This is a separate series from the contributed district compilation. Population rates reuse the comparison tables with their original units and reference years.
+
+The atlas loads the fixed 2023–25 Chicago and San Francisco research series plus a separate post-study file. The first refresh retrieved January–November 2026 on 2 January 2027 using the [Chicago Police](https://data.cityofchicago.org/d/ijzp-q8t2) and [San Francisco](https://data.sfgov.org/d/wg3w-h783) sources and bounds in `mosaic/sources.py`. These counts cover mapped reports in retained cells, with no category breakdown. The research benchmarks still use their original releases.
+
+Run `python -m scripts.refresh_history` from the project root to stage `candidate/history-updates.json`. The job skips the current and preceding month, rejects empty or capped responses and saves only aggregate cells with at least five reports. It replaces the candidate only when both cities succeed. Compare monthly totals, cell counts, exclusions and date continuity with the previous release before replacing `public/history-updates.json`. Run the Python tests, build and browser suite after promotion.

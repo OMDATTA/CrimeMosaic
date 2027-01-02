@@ -27,9 +27,21 @@ Choose a country on the globe and use **Search by crime type**. **Browse recorde
 | United States · theft | Expand **Illinois → Theft · Chicago**. Switch between **Heat** and **Districts**. Select a neighbourhood in the ranked list to zoom in and compare recorded types. |
 | France · burglary | Expand **Île-de-France** and choose the Paris series. Select a shaded district or a ranked row to see the other categories recorded there. |
 
-Blue indicates fewer reports and red indicates more within the selected map. The eight district archives and India's annual data colour reporting areas. Only geocoded archives support cell heatmaps. In the nine grid cities with boundaries, the atlas assigns each grid cell to an area by its centre before hiding small cells. Area totals can therefore exceed the sum of visible cells. The grid view hides cells below five reports, and its area rankings and profiles hide counts below five. When cells are sparse, the atlas can still show qualifying area totals.
+Blue indicates fewer reports and red indicates more within the selected map. The eight district archives and India's annual data colour reporting areas. Only geocoded archives support cell heatmaps. In all 17 grid archives, the atlas assigns each grid cell to an area by its centre before hiding small cells. Area totals can therefore exceed the sum of visible cells. The grid view hides cells below five reports, and its area rankings and profiles hide counts below five. When cells are sparse, the atlas can still show qualifying area totals.
 
 Rankings describe historical report volume. Population, reporting practices, incomplete boundaries and differing dates affect the order. A shaded district cannot establish individual risk or an exact incident address. Places without classified data remain available for geographic browsing.
+
+### When reports are sparse
+
+Search results show the finest available grid for the latest matching period, an area-only view, or limited coverage. Try **United States → Stalking → Illinois → Chicago**. In June 2024 the map groups cells into blocks eight times wider before applying the five-report threshold. A peak marks a grid centre. Use the area list for administrative counts, which use the original grid.
+
+- Choose **Combine latest 3 periods** where available or **Combine all** to pool the displayed archive periods. The range is shown explicitly. **Back to category archive** restores individual periods.
+- In Chicago and San Francisco, open **Monthly history · all types** for January 2023 through November 2026. These files contain visible cells only. They overlap the category archives.
+- In India, try **चोरी**, **হত্যা** or **সাইবার**. Search groups are approximate. The separate [NCRB cybercrime table](https://www.pib.gov.in/newsite/archiveContent.aspx?lang=2&reg=48&relid=286175) includes all 36 states and union territories for 2021–23. This table has no district breakdown.
+- India, South Korea and France show rate tables in the country panel. Check each table’s geography, denominator and date before comparing places.
+- On phones, **Expand map** hides the location panel. **Show places and crimes** brings it back.
+
+The build generates the search index from local archives. Run `node scripts/coverage.mjs` and `node tests/coverage.mjs` to check availability. The current 699 city and category combinations include 195 original grids, 130 wider grids, 60 area-only results and 314 with insufficient spatial data in their latest matching period.
 
 ## Find and compare hotspots
 
@@ -211,7 +223,7 @@ The published model comparison uses common cells per archive and reports silhoue
 | Area | Available now | Remaining deployment or data work |
 | --- | --- | --- |
 | Maps | Orange marker groups, full screen, loaded-street proximity, optional building outlines, vector streets, shaded relief, regional satellite imagery and route comparison | Coverage depends on providers. Use a dedicated routing service for sustained traffic. House-number precision is outside the scope of the records. |
-| India | District reports for 2017–22 and 19 metro comparisons | District counts remain distinct from municipal incidents. Additional verified incident archives are needed. |
+| India | District reports for 2017–22, state cybercrime totals for 2021–23 and 19 metro comparisons | District counts remain distinct from municipal incidents. Additional verified incident archives are needed. |
 | Analysis | Interactive experiments, published five-model benchmarks and 48 rolling density evaluations plus six spatial forecast comparisons | Extend comparable time series beyond Chicago and San Francisco and validate the remaining cities. |
 | Forecasting | Seasonal and moving-average baselines, Random Forest, XGBoost, LSTM, Isolation Forest and SHAP | Validate on new periods and geographies before considering operational use. |
 | Operations | Local bookmarks, opt-in authenticated server bookmarks, role checks, process quotas, optional PostGIS and Redis, batch release tools, audit and recovery scripts | Configure persistent storage, protected credentials, edge quotas, retention, monitoring and scheduled jobs on the chosen host. |
